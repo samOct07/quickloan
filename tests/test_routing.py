@@ -1,3 +1,5 @@
+"""Offline tests for QuickLoan's route graph and conversation behavior."""
+
 import json
 import sqlite3
 from types import SimpleNamespace
@@ -40,6 +42,7 @@ class FakeTextLLM:
 def test_graph_routes_all_supported_categories(
     monkeypatch, route, reason, expected_node
 ):
+    """Exercise each graph branch without making a provider API call."""
     monkeypatch.setattr(nodes, "get_llm", lambda classifier=False: FakeLLM(
         {"route": route, "reason": reason}
     ))
@@ -55,6 +58,7 @@ def test_graph_routes_all_supported_categories(
 
 
 def test_classifier_rejects_unsupported_route(monkeypatch):
+    """Never accept a model-invented route that has no graph destination."""
     monkeypatch.setattr(
         nodes,
         "get_llm",
@@ -65,6 +69,7 @@ def test_classifier_rejects_unsupported_route(monkeypatch):
 
 
 def test_general_product_question_uses_conversational_model(monkeypatch):
+    """General product questions can use the general assistant prompt."""
     monkeypatch.setattr(
         nodes,
         "get_llm",
@@ -81,6 +86,7 @@ def test_general_product_question_uses_conversational_model(monkeypatch):
 
 
 def test_document_request_does_not_guess_without_retrieval(monkeypatch):
+    """A document-specific answer must wait for the planned RAG capability."""
     def unexpected_model_call(classifier=False):
         raise AssertionError("Document query must not be answered without retrieval.")
 
@@ -96,6 +102,7 @@ def test_document_request_does_not_guess_without_retrieval(monkeypatch):
 
 
 def test_graph_preserves_history_for_same_thread(monkeypatch):
+    """The same LangGraph thread ID restores and appends previous turns."""
     classifications = iter(
         [
             {"route": "SIMPLE-EMI", "reason": ""},

@@ -1,3 +1,5 @@
+"""Project paths, model settings, and prompts shared by the agent."""
+
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -10,6 +12,7 @@ VECTORSTORE_DIR = DATA_DIR / "vectorstore"
 
 load_dotenv(PROJECT_DIR / ".env")
 
+# Model selection is centralized so evaluation and future agents can reuse it.
 MODEL_NAME = "meta-llama/llama-4-scout-17b-16e-instruct"
 TEMPERATURE = 0.2
 MAX_TOKENS = 400

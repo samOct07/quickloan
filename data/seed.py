@@ -1,3 +1,5 @@
+"""Create the reproducible, fictional SQLite data set used by QuickLoan."""
+
 import sqlite3
 from pathlib import Path
 
@@ -35,6 +37,10 @@ RATE_SLABS = (
 
 
 def seed_database(database_path: Path = DATABASE_PATH) -> None:
+    """Rebuild all QuickLoan seed tables at ``database_path``.
+
+    This is a development reset script, not a production schema migration.
+    """
     database_path.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(database_path) as connection:
         connection.executescript(

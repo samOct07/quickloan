@@ -1,1 +1,1 @@
-"""Seed data and ingestion utilities for QuickLoan."""
+"""Database-seeding and future document-ingestion utilities for QuickLoan."""

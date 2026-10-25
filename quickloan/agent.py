@@ -1,3 +1,5 @@
+"""LangGraph assembly and terminal runner for QuickLoan."""
+
 import sqlite3
 from uuid import uuid4
 
@@ -10,6 +12,7 @@ from .state import QuickLoanState
 
 
 def build_graph(checkpointer=None):
+    """Build the graph; callers may attach a checkpointer appropriate to runtime."""
     builder = StateGraph(QuickLoanState)
     builder.add_node("classify", classify)
     builder.add_node("respond", respond)
@@ -36,6 +39,7 @@ graph = build_graph()
 
 
 def run() -> None:
+    """Run the terminal chat loop with one persistent thread per process."""
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(str(CHECKPOINT_DB), check_same_thread=False) as connection:
         app = build_graph(checkpointer=SqliteSaver(connection))

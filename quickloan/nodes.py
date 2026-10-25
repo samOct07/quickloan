@@ -1,3 +1,5 @@
+"""LangGraph nodes and routing logic for the first QuickLoan milestone."""
+
 import json
 from typing import Any
 
@@ -22,6 +24,7 @@ VALID_ROUTES = {
 
 
 def classify(state: QuickLoanState) -> dict[str, Any]:
+    """Classify the current message and validate the model's route response."""
     message = state.get("customer_message", "").strip()
     if not message or len(message) > 2000:
         return {
@@ -56,6 +59,7 @@ def classify(state: QuickLoanState) -> dict[str, Any]:
 
 
 def route_query(state: QuickLoanState) -> str:
+    """Map a validated business route to a graph node name."""
     route = state.get("route", "OUT_OF_SCOPE")
     return {
         "SIMPLE-DOC": "respond",
@@ -67,6 +71,7 @@ def route_query(state: QuickLoanState) -> str:
 
 
 def respond(state: QuickLoanState) -> dict[str, Any]:
+    """Answer a simple query without fabricating missing tool or RAG results."""
     route = state["route"]
     if route == "SIMPLE-RATE" and _requires_database_lookup(
         state["customer_message"]
@@ -102,6 +107,7 @@ def respond(state: QuickLoanState) -> dict[str, Any]:
 
 
 def _requires_database_lookup(message: str) -> bool:
+    """Identify common messages that need structured results not yet connected."""
     lookup_topics = (
         "interest rate",
         "rate slab",
@@ -123,6 +129,7 @@ def _requires_database_lookup(message: str) -> bool:
 
 
 def _requires_document_lookup(message: str) -> bool:
+    """Identify common messages that need retrieved source documents."""
     document_topics = (
         "document",
         "paperwork",
@@ -140,6 +147,7 @@ def _requires_document_lookup(message: str) -> bool:
 
 
 def escalate(state: QuickLoanState) -> dict[str, Any]:
+    """Return a fixed loan-officer referral and preserve the conversation."""
     reason = state.get("escalation_reason")
     response_text = ESCALATE_RESPONSE
     if reason:
@@ -148,6 +156,7 @@ def escalate(state: QuickLoanState) -> dict[str, Any]:
 
 
 def decline(state: QuickLoanState) -> dict[str, Any]:
+    """Return the fixed lending-scope boundary and preserve the conversation."""
     return {
         "response": DECLINE_RESPONSE,
         "history": _updated_history(state, DECLINE_RESPONSE),
@@ -155,6 +164,7 @@ def decline(state: QuickLoanState) -> dict[str, Any]:
 
 
 def _updated_history(state: QuickLoanState, response: str) -> list[dict[str, str]]:
+    """Append this turn as user/assistant records without mutating old history."""
     return state.get("history", []) + [
         {"role": "user", "content": state["customer_message"]},
         {"role": "assistant", "content": response},

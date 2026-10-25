@@ -1,7 +1,11 @@
+"""Typed values shared between QuickLoan's LangGraph nodes."""
+
 from typing import TypedDict
 
 
 class QuickLoanState(TypedDict, total=False):
+    """Conversation state; nodes return partial updates to these fields."""
+
     customer_message: str
     response: str
     history: list[dict[str, str]]
@@ -15,6 +19,11 @@ class QuickLoanState(TypedDict, total=False):
 
 
 def initial_state(message: str) -> QuickLoanState:
+    """Create a complete starting state for one customer message.
+
+    LangGraph accepts partial updates, but initializing known fields makes
+    defaults explicit and prepares the state for later PRD capabilities.
+    """
     return {
         "customer_message": message,
         "response": "",

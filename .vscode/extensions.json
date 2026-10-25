@@ -1,0 +1,13 @@
+{
+  "recommendations": [
+    "ms-python.python",
+    "ms-python.debugpy",
+    "ms-python.vscode-pylance",
+    "charliermarsh.ruff",
+    "streetsidesoftware.code-spell-checker",
+    "langchain.langgraph"
+  ],
+  "unwantedRecommendations": [
+    "ms-python.pylint"
+  ]
+}

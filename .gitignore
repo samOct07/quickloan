@@ -1,18 +1,29 @@
+# Local credentials
 .env
+
+# Python virtual environments
 .venv/
 .venv*/
+
+# Python bytecode and test output
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Local development tools and generated UI/server state
 .langgraph_api/
 .streamlit/
 .DS_Store
+
+# Rebuildable QuickLoan database, checkpoints, and vector index
 data/fastfinance_data.db
 data/checkpoints.db
 data/checkpoints.db-shm
 data/checkpoints.db-wal
 data/vectorstore/
+
+# Per-developer editor settings
 .vscode/settings.json
 .idea/

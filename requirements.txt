@@ -1,9 +1,9 @@
-# WealthDesk -- Agentic AI Engineering, Batch 2
+# QuickLoan -- Agentic AI Engineering course project
 # Install once and keep for the full 18 sessions:
 #   pip install -r requirements.txt
 #
-# All packages are included upfront to avoid mid-session install interruptions.
-# Each group comment shows which session first uses that package.
+# Packages are included upfront to avoid mid-session install interruptions.
+# Group comments identify the first planned course milestone for each package.
 #
 # Upper bounds are set on packages with a history of breaking changes across
 # major versions (langchain ecosystem, pydantic, openai). This prevents pip
@@ -21,10 +21,10 @@ langgraph-api>=0.11.0,<1.0                # Studio in-app traces require session
 langchain>=0.3.0,<2.0
 langchain-core>=0.3.0,<2.0
 langchain-text-splitters>=0.3.0,<2.0      # RecursiveCharacterTextSplitter (split from langchain in 0.3)
-langchain-groq>=0.1.9,<2.0               # Groq (openai/gpt-oss-20b) -- the agent LLM
+langchain-groq>=0.1.9,<2.0               # Groq chat integration used by QuickLoan
 
 # --- Session 1+: Environment and runtime ---
-python-dotenv>=1.0.0,<2.0                 # reads .env -- first line of every agent file
+python-dotenv>=1.0.0,<2.0                 # loads project-root .env from quickloan/config.py
 pydantic>=2.0.0,<3.0                      # state validation, structured outputs
 langchain-ollama>=0.2.0,<2.0             # ChatOllama -- classroom fallback if Groq is unreachable (S01 instructor notes)
 
@@ -51,15 +51,15 @@ langchain-mcp-adapters>=0.3.0,<2.0
 streamlit>=1.35.0,<2.0
 
 # --- Session 15+: Containerisation ---
-# Docker is installed separately -- not a pip package.
-# See s15/instructor_notes.md for Docker Desktop setup.
+# Docker is installed separately; it is not a Python package.
+# See the QuickLoan PRD deployment story before adding the container milestone.
 
 # --- Session 16+: FastAPI + MCP SSE ---
 fastapi>=0.115.0,<1.0
 uvicorn[standard]>=0.30.0,<1.0
 
-# --- Session 17+: Compliance (SEBI regulation ingest) ---
-langchain-community>=0.4.0,<1.0          # TextLoader used by ingest_sebi.py
+# --- Session 17+: Community integrations ---
+langchain-community>=0.4.0,<1.0          # Additional document loaders and integrations
 
 # --- Session 18+: Production security hardening ---
 pydantic-settings>=2.0.0,<3.0            # Settings with startup validation

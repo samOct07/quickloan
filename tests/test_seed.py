@@ -1,3 +1,5 @@
+"""Regression tests for the QuickLoan SQLite schema and seed data."""
+
 import sqlite3
 
 from data.seed import seed_database
@@ -22,6 +24,7 @@ def test_seed_creates_all_products_and_required_tables(seeded_database):
 
 
 def test_top_rate_slab_has_non_null_upper_bound(seeded_database):
+    """The best CIBIL band must match a normal parameterized range query."""
     with sqlite3.connect(seeded_database) as connection:
         row = connection.execute(
             """
@@ -36,6 +39,7 @@ def test_top_rate_slab_has_non_null_upper_bound(seeded_database):
 
 
 def test_gold_loan_has_no_cibil_floor(seeded_database):
+    """Gold-loan training rules intentionally set the CIBIL minimum to zero."""
     with sqlite3.connect(seeded_database) as connection:
         minimum = connection.execute(
             "SELECT min_cibil FROM eligibility_rules WHERE product_id = ?",
