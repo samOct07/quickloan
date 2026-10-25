@@ -1,0 +1,1 @@
+"""QuickLoan FastFinance India assistant."""
