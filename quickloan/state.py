@@ -1,38 +1,83 @@
 """Typed values shared between QuickLoan's LangGraph nodes."""
 
-from typing import TypedDict
+from typing import Any, Literal, TypedDict
+
+from langgraph.graph import MessagesState
+
+Route = Literal["SIMPLE-DOC", "SIMPLE-RATE", "SIMPLE-EMI", "COMPLEX", "OUT_OF_SCOPE"]
 
 
-class QuickLoanState(TypedDict, total=False):
-    """Conversation state; nodes return partial updates to these fields."""
+class TokenUsage(TypedDict, total=False):
+    """Provider-reported token totals for one turn or the whole thread."""
+
+    input_tokens: int
+    output_tokens: int
+    total_tokens: int
+
+
+class QuickLoanState(MessagesState, total=False):
+    """Shared graph state; nodes return partial updates rather than replacing it.
+
+    ``MessagesState`` supplies the ``messages`` field with an append reducer,
+    while the applicant and result fields below use normal last-update-wins
+    semantics. That lets the graph retain conversation context without
+    accidentally appending stale profile values.
+    """
 
     customer_message: str
     response: str
-    history: list[dict[str, str]]
-    query_type: str
-    route: str
+    query_type: Route
+    route: Route
+    guarded_input: bool
     stated_income: float | None
     stated_cibil_score: int | None
+    stated_age: int | None
+    employment_type: str | None
     loan_product: str | None
     loan_amount_requested: float | None
+    tenure_months: int | None
+    annual_rate_pct: float | None
+    appraised_gold_value: float | None
     escalation_reason: str | None
+    cibil_consent_given: bool
+    hitl_resolved: bool
+    compliance_status: str
+    tool_calls: list[str]
+    retrieved_documents: list[str]
+    token_usage: TokenUsage
+    total_token_usage: TokenUsage
+    last_rate_result: dict[str, Any] | None
+    interrupt_payload: dict[str, Any] | None
 
 
 def initial_state(message: str) -> QuickLoanState:
-    """Create a complete starting state for one customer message.
+    """Create a complete starting state for the first turn of a thread.
 
-    LangGraph accepts partial updates, but initializing known fields makes
-    defaults explicit and prepares the state for later PRD capabilities.
+    Later turns intentionally send only ``customer_message``: the checkpointer
+    restores the prior thread state, and profile extraction refreshes facts
+    from the retained user messages.
     """
     return {
         "customer_message": message,
         "response": "",
-        "history": [],
-        "query_type": "",
-        "route": "",
+        "messages": [],
         "stated_income": None,
         "stated_cibil_score": None,
+        "stated_age": None,
+        "employment_type": None,
         "loan_product": None,
         "loan_amount_requested": None,
+        "tenure_months": None,
+        "annual_rate_pct": None,
+        "appraised_gold_value": None,
         "escalation_reason": None,
+        "cibil_consent_given": False,
+        "hitl_resolved": False,
+        "compliance_status": "",
+        "tool_calls": [],
+        "retrieved_documents": [],
+        "token_usage": {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0},
+        "total_token_usage": {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0},
+        "last_rate_result": None,
+        "interrupt_payload": None,
     }

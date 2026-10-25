@@ -3,6 +3,9 @@
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-ra"
+markers = [
+    "integration: requires a real external provider or hosted service",
+]
 
 # Shared style settings for a future Ruff lint/format run.
 [tool.ruff]

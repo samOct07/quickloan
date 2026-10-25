@@ -1,50 +1,49 @@
 """LangGraph assembly and terminal runner for QuickLoan."""
 
 import sqlite3
+import time
+from typing import Any
 from uuid import uuid4
 
+from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.sqlite import SqliteSaver
-from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command
 
 from .config import CHECKPOINT_DB, DATA_DIR
-from .nodes import classify, decline, escalate, respond, route_query
-from .state import QuickLoanState
+from .graph import AgentGraph, build_graph
+from .observability import estimate_cost_usd, trace_interaction
+from .state import QuickLoanState, initial_state
 
 
-def build_graph(checkpointer=None):
-    """Build the graph; callers may attach a checkpointer appropriate to runtime."""
-    builder = StateGraph(QuickLoanState)
-    builder.add_node("classify", classify)
-    builder.add_node("respond", respond)
-    builder.add_node("escalate", escalate)
-    builder.add_node("decline", decline)
+# LangGraph API supplies persistence for this Studio-exported graph.
+graph = build_graph(use_memory_checkpointer=False)
 
-    builder.add_edge(START, "classify")
-    builder.add_conditional_edges(
-        "classify",
-        route_query,
-        {
-            "respond": "respond",
-            "escalate": "escalate",
-            "decline": "decline",
-        },
+
+def invoke_graph(
+    app: AgentGraph,
+    payload: QuickLoanState | Command[Any],
+    config: RunnableConfig,
+) -> dict[str, Any]:
+    """Invoke the graph and emit a redacted LangSmith trace when configured."""
+    started_at = time.perf_counter()
+    result = app.invoke(payload, config=config)
+    latency_ms = (time.perf_counter() - started_at) * 1000
+    result["latency_ms"] = round(latency_ms, 2)
+    result["estimated_cost_usd"] = estimate_cost_usd(result.get("token_usage"))
+    result["total_estimated_cost_usd"] = estimate_cost_usd(
+        result.get("total_token_usage")
     )
-    builder.add_edge("respond", END)
-    builder.add_edge("escalate", END)
-    builder.add_edge("decline", END)
-    return builder.compile(checkpointer=checkpointer)
-
-
-graph = build_graph()
+    trace_interaction(result, latency_ms)
+    return result
 
 
 def run() -> None:
-    """Run the terminal chat loop with one persistent thread per process."""
+    """Run the terminal chat loop with a persistent thread per process."""
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(str(CHECKPOINT_DB), check_same_thread=False) as connection:
         app = build_graph(checkpointer=SqliteSaver(connection))
         config = {"configurable": {"thread_id": str(uuid4())}}
-
+        first_turn = True
         print("QuickLoan | FastFinance India")
         print("Pre-qualification only; this agent cannot approve loans.")
         print("Type 'quit' to exit.")
@@ -60,14 +59,25 @@ def run() -> None:
                     break
                 if not user_input:
                     continue
-
-                result = app.invoke(
-                    {"customer_message": user_input},
-                    config=config,
-                )
+                payload = initial_state(user_input) if first_turn else {
+                    "customer_message": user_input
+                }
+                result = invoke_graph(app, payload, config)
+                first_turn = False
+                if result.get("__interrupt__"):
+                    decision = input(
+                        "\nComplex case. Type 'qualify' to continue automatically "
+                        "or 'escalate' for officer referral: "
+                    ).strip().lower()
+                    result = invoke_graph(
+                        app,
+                        Command(resume="qualify" if decision == "qualify" else "escalate"),
+                        config=config,
+                    )
                 print(f"\n[Routed: {result.get('route', 'unknown')}]")
                 print(f"\nQuickLoan: {result['response']}")
         finally:
+            app.checkpointer.delete_thread(config["configurable"]["thread_id"])
             connection.close()
 
 
