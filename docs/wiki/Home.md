@@ -12,6 +12,7 @@ FastFinance India. Use this Wiki for quick, topic-based project guidance.
 - [Architecture](Architecture) — follow a message through the LangGraph.
 - [Data Design](Data-Design) — understand SQLite, source documents, and seeded data.
 - [Future Roadmap](Future-Roadmap) — proposed API, opt-in extension/widget, safeguards, and delivery phases.
+- [Agent Learning Path](https://github.com/samOct07/quickloan/blob/main/docs/learning/README.md) — conversational, code-first lessons on agent concepts, architecture, and implementation.
 - [Development Workflow](Development-Workflow) — work with project Git and Wiki Git.
 - [Troubleshooting](Troubleshooting) — common setup and runtime issues.
 - [Render checklist](https://github.com/samOct07/quickloan/blob/main/docs/render-deployment-checklist.md) — deployment tasks to complete after local testing.

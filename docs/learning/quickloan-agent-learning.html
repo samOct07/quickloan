@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An offline-capable, code-first presentation about the QuickLoan agent architecture.">
+  <meta name="theme-color" content="#142844">
+  <title>QuickLoan Agent Learning</title>
+  <style>
+:root {
+  color-scheme: light;
+  --navy: #142844;
+  --blue: #2b6599;
+  --teal: #228984;
+  --gold: #efb23d;
+  --ink: #263140;
+  --muted: #607085;
+  --paper: #f5f7fa;
+  --line: #dce4ec;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: var(--navy); }
+body {
+  color: var(--ink);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+}
+button { font: inherit; }
+.app { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+.topbar {
+  min-height: 58px; display: flex; align-items: center; gap: 12px;
+  padding: 8px clamp(16px, 4vw, 46px); color: #fff;
+}
+.brand { font-size: 12px; font-weight: 800; letter-spacing: .13em; margin-right: auto; }
+.topbar a, .topbar button, .control-button {
+  color: inherit; background: transparent; border: 1px solid #ffffff55;
+  border-radius: 8px; padding: 8px 12px; text-decoration: none; cursor: pointer;
+}
+.topbar a:hover, .topbar button:hover, .control-button:hover { background: #ffffff19; }
+main { display: grid; place-items: center; padding: 8px clamp(12px, 3vw, 40px); }
+.slide {
+  display: none; position: relative; width: min(1180px, 100%); min-height: min(690px, 78vh);
+  padding: clamp(26px, 5vw, 72px); background: var(--paper); border-radius: 20px;
+  box-shadow: 0 28px 75px #07132566; overflow: auto;
+}
+.slide.active { display: flex; flex-direction: column; animation: arrive .22s ease-out; }
+@keyframes arrive { from { opacity: .45; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.slide.cover { color: white; background: linear-gradient(135deg, #142844, #234f78 72%, #228984); }
+.eyebrow { text-transform: uppercase; letter-spacing: .14em; font-size: 12px; font-weight: 800; color: var(--teal); }
+.cover .eyebrow { color: var(--gold); }
+h1 { margin: 14px 0 24px; max-width: 960px; color: var(--navy); font-size: clamp(34px, 5vw, 62px); line-height: 1.04; }
+.cover h1 { margin-top: auto; color: white; }
+.cover .subtitle { color: #d5e4f2; font-size: clamp(18px, 2vw, 24px); max-width: 760px; }
+.cover .disclaimer { margin-top: auto; color: #d5e4f2; font-size: 14px; }
+.points { display: grid; gap: 16px; margin: 8px 0 24px; padding: 0; list-style: none; }
+.points li { position: relative; padding: 15px 18px 15px 52px; border: 1px solid var(--line); border-radius: 12px; background: white; font-size: clamp(17px, 2vw, 23px); line-height: 1.38; }
+.points li::before { content: ""; position: absolute; left: 20px; top: 22px; width: 12px; height: 12px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 5px #2289841a; }
+.reflection { margin-top: auto; padding: 16px 19px; border-left: 4px solid var(--gold); border-radius: 0 10px 10px 0; background: #fff6e3; color: #5e4b27; line-height: 1.45; }
+.source { margin-top: 15px; color: var(--muted); font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.graph { display: grid; grid-template-columns: 1fr .35fr 1.1fr .35fr 1.1fr .35fr 1fr; gap: 10px; align-items: center; margin: 15px 0 24px; }
+.node-column { display: grid; gap: 12px; }
+.node { padding: 16px 10px; color: white; text-align: center; line-height: 1.35; border-radius: 12px; background: var(--teal); box-shadow: 0 6px 16px #14284418; }
+.node.primary { background: var(--blue); }
+.node.final { background: var(--navy); }
+.node strong { display: block; font-size: 17px; }
+.node small { display: block; margin-top: 3px; opacity: .86; }
+.arrow { color: var(--muted); text-align: center; font-size: 30px; }
+.controls {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 15px;
+  padding: 12px clamp(16px, 4vw, 46px) 18px; color: white;
+}
+.control-group { display: flex; align-items: center; gap: 8px; }
+.control-button:disabled { opacity: .4; cursor: not-allowed; }
+.progress-wrap { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; }
+.progress { height: 6px; overflow: hidden; border-radius: 99px; background: #ffffff37; }
+.progress > span { display: block; height: 100%; width: 0; background: var(--gold); transition: width .2s ease; }
+.counter { min-width: 58px; font-variant-numeric: tabular-nums; text-align: right; font-size: 13px; }
+dialog { width: min(820px, calc(100% - 24px)); max-height: 85vh; padding: 22px; color: var(--ink); border: 0; border-radius: 16px; box-shadow: 0 20px 70px #0007; }
+dialog::backdrop { background: #071325bb; }
+.overview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.overview-grid button { padding: 13px; text-align: left; border: 1px solid var(--line); border-radius: 9px; background: white; cursor: pointer; }
+.overview-grid button:hover { border-color: var(--teal); background: #f1faf9; }
+.overview-grid small { display: block; margin-bottom: 4px; color: var(--teal); font-weight: 800; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+@media (max-width: 760px) {
+  .topbar { flex-wrap: wrap; }
+  .topbar .brand { width: 100%; }
+  .slide { min-height: 76vh; border-radius: 13px; }
+  .graph { grid-template-columns: 1fr; }
+  .arrow { transform: rotate(90deg); line-height: .75; }
+  .controls { grid-template-columns: 1fr auto; }
+  .progress-wrap { grid-column: 1 / -1; grid-row: 1; }
+  .control-group:last-child { justify-self: end; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+@media print {
+  html, body, .app { display: block; background: white; }
+  .topbar, .controls, dialog { display: none !important; }
+  main { display: block; padding: 0; }
+  .slide, .slide.active { display: flex !important; min-height: 95vh; margin: 0; border: 1px solid #ddd; border-radius: 0; box-shadow: none; break-after: page; }
+  .slide.cover { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <span class="brand">QUICKLOAN · AGENT LEARNING</span>
+      <a href="README.md">Written lessons</a>
+      <button id="overview-open" type="button" aria-haspopup="dialog">All slides <kbd>O</kbd></button>
+      <button id="fullscreen" type="button">Fullscreen</button>
+    </header>
+    <main aria-label="Presentation slides">
+
+      <section class="slide cover" id="slide-1" data-title="A guided tour of QuickLoan"
+               aria-hidden="true" aria-labelledby="title-0">
+        
+        <h1 id="title-0">A guided tour of QuickLoan</h1>
+        <p class="subtitle">Intermediate Python · LangGraph, state, tools, retrieval, and tests</p>
+        
+        
+        <p class="disclaimer">A fictional training demo. Not a lender, financial advice, or a loan decision system.</p>
+        
+        
+      </section>
+
+      <section class="slide" id="slide-2" data-title="The learning journey"
+               aria-hidden="true" aria-labelledby="title-1">
+        <p class="eyebrow">Slide 02 · QuickLoan Agent Learning</p>
+        <h1 id="title-1">The learning journey</h1>
+        
+        <ul class="points">
+          <li>Begin with an agent mental model, then follow one request through the graph.</li>
+          <li>Learn state, conversation history, thread IDs, and checkpointing.</li>
+          <li>See where model judgment ends and deterministic tools begin.</li>
+          <li>Finish with retrieval, MCP, human review, testing, and safe extension.</li>
+        </ul>
+        
+        
+        <aside class="reflection"><strong>Talk it through:</strong> Teaching approach: predict what the code does, inspect it, then verify with a test.</aside>
+        <p class="source">Explore in code: docs/learning/README.md</p>
+      </section>
+
+      <section class="slide" id="slide-3" data-title="An agent is more than a prompt"
+               aria-hidden="true" aria-labelledby="title-2">
+        <p class="eyebrow">Slide 03 · QuickLoan Agent Learning</p>
+        <h1 id="title-2">An agent is more than a prompt</h1>
+        
+        <ul class="points">
+          <li>Model: interprets language and helps explain.</li>
+          <li>Tool: a named capability such as query_rate or calculate_emi.</li>
+          <li>Workflow: explicit control flow, state, and checks around the model.</li>
+          <li>QuickLoan is a supervised workflow, not an open-ended autonomous agent.</li>
+        </ul>
+        
+        
+        <aside class="reflection"><strong>Talk it through:</strong> Ask: which parts must be predictable, testable, and auditable?</aside>
+        <p class="source">Explore in code: quickloan/graph.py · quickloan/tools.py</p>
+      </section>
+
+      <section class="slide" id="slide-4" data-title="The graph: explicit steps, one shared ending"
+               aria-hidden="true" aria-labelledby="title-3">
+        <p class="eyebrow">Slide 04 · QuickLoan Agent Learning</p>
+        <h1 id="title-3">The graph: explicit steps, one shared ending</h1>
+        
+        <ul class="points">
+          <li>The analyst classifies and routes; a specialist handles the request.</li>
+          <li>Specialists converge on one compliance node before the graph ends.</li>
+          <li>The model never chooses arbitrary Python functions or SQL.</li>
+        </ul>
+        
+        <div class="graph" role="img" aria-label="Graph flow: analyst routes to a specialist, then every path passes through compliance and returns a response.">
+          <div class="node primary"><strong>Analyst</strong><small>classify + route</small></div>
+          <div class="arrow" aria-hidden="true">→</div>
+          <div class="node-column">
+            <div class="node"><strong>Documents</strong><small>RAG sources</small></div>
+            <div class="node"><strong>Rates / EMI</strong><small>exact tools</small></div>
+            <div class="node"><strong>Review / decline</strong><small>bounded paths</small></div>
+          </div>
+          <div class="arrow" aria-hidden="true">→</div>
+          <div class="node final"><strong>Compliance</strong><small>shared final checks</small></div>
+          <div class="arrow" aria-hidden="true">→</div>
+          <div class="node primary"><strong>Response</strong><small>back to UI</small></div>
+        </div>
+
+        
+        <aside class="reflection"><strong>Talk it through:</strong> Design decision: shared final checks reduce behavior drift between routes.</aside>
+        <p class="source">Explore in code: quickloan/graph.py</p>
+      </section>
+
+      <section class="slide" id="slide-5" data-title="State makes the workflow conversational"
+               aria-hidden="true" aria-labelledby="title-4">
+        <p class="eyebrow">Slide 05 · QuickLoan Agent Learning</p>
+        <h1 id="title-4">State makes the workflow conversational</h1>
+        
+        <ul class="points">
+          <li>QuickLoanState carries the current message, stated facts, route, and response.</li>
+          <li>MessagesState appends messages; ordinary state fields use partial updates.</li>
+          <li>A thread_id selects a conversation; a checkpointer enables continuation and resume.</li>
+          <li>A thread ID is not authentication, and persisted state is not automatically secure.</li>
+        </ul>
+        
+        
+        <aside class="reflection"><strong>Talk it through:</strong> Ask: what should happen when a customer corrects an earlier stated CIBIL score?</aside>
+        <p class="source">Explore in code: quickloan/state.py · quickloan/web.py</p>
+      </section>
+
+      <section class="slide" id="slide-6" data-title="Route safely: predictable first, model second"
+               aria-hidden="true" aria-labelledby="title-5">
+        <p class="eyebrow">Slide 06 · QuickLoan Agent Learning</p>
+        <h1 id="title-5">Route safely: predictable first, model second</h1>
+        
+        <ul class="points">
+          <li>Known patterns use deterministic routing rules.</li>
+          <li>Ambiguous wording can fall back to structured LLM output.</li>
+          <li>Validate the route against the finite allowed set before graph dispatch.</li>
+          <li>Phrase guards are limited defense-in-depth, not a complete injection defense.</li>
+        </ul>
+        
+        
+        <aside class="reflection"><strong>Talk it through:</strong> Design decision: model output is external input and must satisfy a contract.</aside>
+        <p class="source">Explore in code: quickloan/agents/policy.py · quickloan/agents/routing.py</p>
+      </section>
+
+      <section class="slide" id="slide-7" data-title="Exact financial behavior belongs in code"
+               aria-hidden="true" aria-labelledby="title-6">
+        <p class="eyebrow">Slide 07 · QuickLoan Agent Learning</p>
+        <h1 id="title-6">Exact financial behavior belongs in code</h1>
+        
+        <ul class="points">
+          <li>query_rate reads a fictional rate slab from SQLite.</li>
+          <li>query_eligibility applies seeded rules in a stable order.</li>
+          <li>calculate_emi performs deterministic arithmetic, including the zero-rate case.</li>
+          <li>Tests assert values and tool order; the model explains but does not invent.</li>
+        </ul>
+        
+        
+        <aside class="reflection"><strong>Talk it through:</strong> Ask: if a rate lookup is missing, should the assistant estimate one?</aside>
+        <p class="source">Explore in code: quickloan/tools.py · quickloan/agents/financial.py</p>
+      </section>
+
+      <section class="slide" id="slide-8" data-title="RAG answers from retrieved evidence"
+               aria-hidden="true" aria-labelledby="title-7">
+        <p class="eyebrow">Slide 08 · QuickLoan Agent Learning</p>
+        <h1 id="title-7">RAG answers from retrieved evidence</h1>
+        
+        <ul class="points">
+          <li>Ingest Markdown, split it into overlapping chunks, and store embeddings in Chroma.</li>
+          <li>Retrieve likely passages and filter weak matches with a distance cutoff.</li>
+          <li>Ask the model to answer from excerpts and retain source filenames.</li>
+          <li>Retrieval can miss, mis-rank, or return stale evidence; it is not a truth guarantee.</li>
+        </ul>
+        
+        
+        <aside class="reflection"><strong>Talk it through:</strong> Design decision: rates live in structured data, not in policy prose.</aside>
+        <p class="source">Explore in code: data/ingest.py · quickloan/retrieval.py</p>
+      </section>
+
+      <section class="slide" id="slide-9" data-title="MCP is a tool transport boundary"
+               aria-hidden="true" aria-labelledby="title-8">
+        <p class="eyebrow">Slide 09 · QuickLoan Agent Learning</p>
+        <h1 id="title-8">MCP is a tool transport boundary</h1>
+        
+        <ul class="points">
+          <li>The MCP server exposes the same deterministic Python implementations.</li>
+          <li>The graph can call tools through STDIO or directly for local debugging.</li>
+          <li>One implementation avoids different financial rules across transports.</li>
+          <li>MCP standardizes discovery and calls; it does not guarantee correctness.</li>
+        </ul>
+        
+        
+        <aside class="reflection"><strong>Talk it through:</strong> Ask: what validation must still happen inside the tool server?</aside>
+        <p class="source">Explore in code: mcp_server.py · quickloan/mcp_client.py</p>
+      </section>
+
+      <section class="slide" id="slide-10" data-title="Human review: pause is not handoff"
+               aria-hidden="true" aria-labelledby="title-9">
+        <p class="eyebrow">Slide 10 · QuickLoan Agent Learning</p>
+        <h1 id="title-9">Human review: pause is not handoff</h1>
+        
+        <ul class="points">
+          <li>LangGraph interrupt pauses and returns a payload to the UI.</li>
+          <li>The caller resumes the saved thread with a decision.</li>
+          <li>This demo does not notify an officer or create a real support case.</li>
+          <li>Only confirm a handoff after an approved support system acknowledges it.</li>
+        </ul>
+        
+        
+        <aside class="reflection"><strong>Talk it through:</strong> Design decision: honest status messaging prevents false expectations.</aside>
+        <p class="source">Explore in code: quickloan/agents/review.py · quickloan/web.py</p>
+      </section>
+
+      <section class="slide" id="slide-11" data-title="A shared compliance pass reduces drift"
+               aria-hidden="true" aria-labelledby="title-10">
+        <p class="eyebrow">Slide 11 · QuickLoan Agent Learning</p>
+        <h1 id="title-10">A shared compliance pass reduces drift</h1>
+        
+        <ul class="points">
+          <li>All specialist routes converge on one deterministic response-check node.</li>
+          <li>Known approval claims can be rewritten; unsupported numeric rates can be blocked.</li>
+          <li>CIBIL and pre-qualification disclosures are handled in one shared location.</li>
+          <li>Phrase checks are limited; the demo is not a regulatory compliance guarantee.</li>
+        </ul>
+        
+        
+        <aside class="reflection"><strong>Talk it through:</strong> Ask: what kinds of implication can a keyword check fail to recognize?</aside>
+        <p class="source">Explore in code: quickloan/agents/compliance.py</p>
+      </section>
+
+      <section class="slide" id="slide-12" data-title="Test the process; evaluate answer quality"
+               aria-hidden="true" aria-labelledby="title-11">
+        <p class="eyebrow">Slide 12 · QuickLoan Agent Learning</p>
+        <h1 id="title-11">Test the process; evaluate answer quality</h1>
+        
+        <ul class="points">
+          <li>Offline pytest tests use fakes and temporary seeded databases.</li>
+          <li>Process assertions verify routing and tool order, not only polished text.</li>
+          <li>Golden evaluations measure broader behavior; hosted runs may incur cost.</li>
+          <li>Use tests and evaluation together, and review failures before release.</li>
+        </ul>
+        
+        
+        <aside class="reflection"><strong>Talk it through:</strong> Design decision: different validation methods answer different questions.</aside>
+        <p class="source">Explore in code: tests/ · data/evals/</p>
+      </section>
+
+      <section class="slide" id="slide-13" data-title="Observability with a privacy boundary"
+               aria-hidden="true" aria-labelledby="title-12">
+        <p class="eyebrow">Slide 13 · QuickLoan Agent Learning</p>
+        <h1 id="title-12">Observability with a privacy boundary</h1>
+        
+        <ul class="points">
+          <li>Latency and estimated provider cost help explain runtime behavior.</li>
+          <li>Optional tracing sends an explicit metadata allowlist and redaction markers.</li>
+          <li>Tracing still transfers data; review fields, destination, retention, and enablement.</li>
+          <li>An estimate is not a provider bill; local demo storage is not production storage.</li>
+        </ul>
+        
+        
+        <aside class="reflection"><strong>Talk it through:</strong> Ask: which data should never be included in an operational trace?</aside>
+        <p class="source">Explore in code: quickloan/agent.py · quickloan/observability.py</p>
+      </section>
+
+      <section class="slide" id="slide-14" data-title="Your turn: extend one capability"
+               aria-hidden="true" aria-labelledby="title-13">
+        <p class="eyebrow">Slide 14 · QuickLoan Agent Learning</p>
+        <h1 id="title-13">Your turn: extend one capability</h1>
+        
+        <ul class="points">
+          <li>Define behavior and missing-data paths before changing code.</li>
+          <li>Use a typed tool and deterministic implementation when exactness matters.</li>
+          <li>Add a new route only when an existing specialist cannot own the capability.</li>
+          <li>Add focused tests, run pytest, update docs, and review data boundaries.</li>
+        </ul>
+        
+        
+        <aside class="reflection"><strong>Talk it through:</strong> Practice exercise and extension checklist are in docs/learning/08-guided-extension.md.</aside>
+        <p class="source">Explore in code: quickloan/agents/ · tests/</p>
+      </section>
+
+      <section class="slide" id="slide-15" data-title="Takeaway"
+               aria-hidden="true" aria-labelledby="title-14">
+        <p class="eyebrow">Slide 15 · QuickLoan Agent Learning</p>
+        <h1 id="title-14">Takeaway</h1>
+        
+        <ul class="points">
+          <li>Let the model interpret language; let code own exact rules and calculations.</li>
+          <li>Make state, routing, data access, and failure paths visible.</li>
+          <li>Treat model output as untrusted input and verify behavior with tests.</li>
+          <li>Real bank integration needs approval, controls, and a real support workflow.</li>
+        </ul>
+        
+        
+        <aside class="reflection"><strong>Talk it through:</strong> Continue with the written lessons. Official references are linked in each part.</aside>
+        <p class="source">Explore in code: docs/learning/README.md</p>
+      </section>
+    </main>
+    <footer class="controls">
+      <div class="control-group">
+        <button class="control-button" id="previous" type="button" aria-label="Previous slide">← Previous</button>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress" role="progressbar" aria-label="Presentation progress" aria-valuemin="0" aria-valuemax="15">
+          <span id="progress"></span>
+        </div>
+        <span class="counter" id="counter"></span>
+      </div>
+      <div class="control-group">
+        <span class="sr-only" id="slide-status" aria-live="polite"></span>
+        <button class="control-button" id="next" type="button" aria-label="Next slide">Next →</button>
+      </div>
+    </footer>
+  </div>
+  <dialog id="overview" aria-labelledby="overview-title">
+    <h2 id="overview-title">Choose a slide</h2>
+    <div class="overview-grid"><button type="button" data-go="0"><small>SLIDE 01</small>A guided tour of QuickLoan</button>
+<button type="button" data-go="1"><small>SLIDE 02</small>The learning journey</button>
+<button type="button" data-go="2"><small>SLIDE 03</small>An agent is more than a prompt</button>
+<button type="button" data-go="3"><small>SLIDE 04</small>The graph: explicit steps, one shared ending</button>
+<button type="button" data-go="4"><small>SLIDE 05</small>State makes the workflow conversational</button>
+<button type="button" data-go="5"><small>SLIDE 06</small>Route safely: predictable first, model second</button>
+<button type="button" data-go="6"><small>SLIDE 07</small>Exact financial behavior belongs in code</button>
+<button type="button" data-go="7"><small>SLIDE 08</small>RAG answers from retrieved evidence</button>
+<button type="button" data-go="8"><small>SLIDE 09</small>MCP is a tool transport boundary</button>
+<button type="button" data-go="9"><small>SLIDE 10</small>Human review: pause is not handoff</button>
+<button type="button" data-go="10"><small>SLIDE 11</small>A shared compliance pass reduces drift</button>
+<button type="button" data-go="11"><small>SLIDE 12</small>Test the process; evaluate answer quality</button>
+<button type="button" data-go="12"><small>SLIDE 13</small>Observability with a privacy boundary</button>
+<button type="button" data-go="13"><small>SLIDE 14</small>Your turn: extend one capability</button>
+<button type="button" data-go="14"><small>SLIDE 15</small>Takeaway</button></div>
+    <p><button id="overview-close" type="button">Close</button></p>
+  </dialog>
+  <script>
+(() => {
+  const slides = [...document.querySelectorAll(".slide")];
+  const counter = document.querySelector("#counter");
+  const progress = document.querySelector("#progress");
+  const status = document.querySelector("#slide-status");
+  const dialog = document.querySelector("#overview");
+  let index = 0;
+
+  function show(nextIndex) {
+    index = Math.max(0, Math.min(slides.length - 1, nextIndex));
+    slides.forEach((slide, position) => {
+      const active = position === index;
+      slide.classList.toggle("active", active);
+      slide.setAttribute("aria-hidden", String(!active));
+    });
+    counter.textContent = `${String(index + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
+    progress.style.width = `${((index + 1) / slides.length) * 100}%`;
+    progress.parentElement.setAttribute("aria-valuenow", String(index + 1));
+    status.textContent = `Slide ${index + 1} of ${slides.length}: ${slides[index].dataset.title}`;
+    document.querySelector("#previous").disabled = index === 0;
+    document.querySelector("#next").disabled = index === slides.length - 1;
+    history.replaceState(null, "", `#slide-${index + 1}`);
+  }
+
+  document.querySelector("#previous").addEventListener("click", () => show(index - 1));
+  document.querySelector("#next").addEventListener("click", () => show(index + 1));
+  document.querySelector("#overview-open").addEventListener("click", () => dialog.showModal());
+  document.querySelector("#fullscreen").addEventListener("click", async () => {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+    else await document.exitFullscreen();
+  });
+  document.querySelector("#overview-close").addEventListener("click", () => dialog.close());
+  document.querySelectorAll("[data-go]").forEach((button) => {
+    button.addEventListener("click", () => {
+      show(Number(button.dataset.go));
+      dialog.close();
+    });
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (dialog.open || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (["ArrowRight", "PageDown", " "].includes(event.key)) {
+      event.preventDefault();
+      show(index + 1);
+    } else if (["ArrowLeft", "PageUp"].includes(event.key)) {
+      event.preventDefault();
+      show(index - 1);
+    } else if (event.key === "Home") {
+      show(0);
+    } else if (event.key === "End") {
+      show(slides.length - 1);
+    } else if (event.key.toLowerCase() === "o") {
+      dialog.showModal();
+    }
+  });
+
+  let touchStartX = null;
+  document.querySelector("main").addEventListener("touchstart", (event) => {
+    touchStartX = event.changedTouches[0].clientX;
+  }, {passive: true});
+  document.querySelector("main").addEventListener("touchend", (event) => {
+    if (touchStartX === null) return;
+    const delta = event.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(delta) > 70) show(index + (delta < 0 ? 1 : -1));
+    touchStartX = null;
+  }, {passive: true});
+
+  const initial = Number(location.hash.match(/slide-(\d+)/)?.[1] || 1) - 1;
+  show(initial);
+})();
+</script>
+</body>
+</html>

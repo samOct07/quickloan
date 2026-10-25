@@ -11,6 +11,7 @@
 - [🧭 Architecture](Architecture)
 - [🗃️ Data Design](Data-Design)
 - [🛣️ Future Roadmap](Future-Roadmap)
+- [🎓 Agent Learning Path](https://github.com/samOct07/quickloan/blob/main/docs/learning/README.md)
 - [☁️ Render Checklist](https://github.com/samOct07/quickloan/blob/main/docs/render-deployment-checklist.md)
 
 ### 🛠️ Work on the project

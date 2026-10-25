@@ -23,6 +23,8 @@ If you are new to the code, read these in order:
 6. [`Wiki source pages`](docs/wiki/Home.md) for concise topic-based guides, or
    the [GitHub Wiki](https://github.com/samOct07/quickloan/wiki) after its first
    page is initialized.
+7. [`Agent learning path`](docs/learning/README.md) for a step-by-step,
+   code-first course with a locally generated presentation.
 
 ## Implemented capabilities
 
