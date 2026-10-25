@@ -18,6 +18,9 @@ If you are new to the code, read these in order:
 3. [`QuickLoan PRD`](docs/quickloan-prd.md) for product requirements and
    acceptance criteria.
 4. [`AI glossary`](docs/ai-glossary.md) for terms used in the course.
+5. [`Wiki source pages`](docs/wiki/Home.md) for concise topic-based guides, or
+   the [GitHub Wiki](https://github.com/samOct07/quickloan/wiki) after its first
+   page is initialized.
 
 ## What is implemented now
 
@@ -181,6 +184,18 @@ The Python, Python Debugger, and Pylance extensions are the core
 recommendations. Ruff, spell-checking, and LangGraph tooling are helpful
 development add-ons.
 
+## Wiki and documentation Git workflow
+
+The GitHub Wiki is enabled. Its pages have a separate Git repository and
+history from this project. The maintained source pages are in
+[`docs/wiki/`](docs/wiki/Home.md), so edits can be reviewed and versioned in
+the main project before publishing.
+
+See [`Wiki Git workflow`](docs/wiki-git-workflow.md) for one-time initialization
+and the exact clone, copy, commit, and push commands. GitHub requires the first
+Wiki page to be created in the web UI before the `quickloan.wiki.git` remote
+becomes available.
+
 ## Project layout
 
 ```text
@@ -196,6 +211,8 @@ quickloan/
   tests/                     Offline unit tests for seeding and graph routing
   docs/
     implementation-guide.md  File map, design reasoning, and next steps
+    wiki/                     Canonical topic-based Wiki page sources
+    wiki-git-workflow.md      GitHub Wiki initialization and Git workflow
     quickloan-prd.md          Product requirements and acceptance criteria
     wealthdesk-prd.md         Reference PRD for shared course patterns
     ai-glossary.md            Course terminology
