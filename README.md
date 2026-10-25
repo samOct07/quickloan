@@ -44,7 +44,8 @@ and the PRD for the complete target behavior.
 
 ## Requirements
 
-- Python 3.11 or later
+- Python 3.12 for the dependency set (the source code itself uses Python 3.11+
+  features)
 - A Groq API key to run the live classifier and conversational model
 - Git (optional, if you are not already working from a clone)
 
@@ -63,14 +64,14 @@ projects on your computer.
 **macOS/Linux**
 
 ```bash
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
 ```
 
 **Windows PowerShell**
 
 ```powershell
-py -3 -m venv .venv
+py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 ```
 
@@ -84,6 +85,9 @@ python -m pip install -r requirements.txt
 The requirements file includes packages for planned course milestones as well as
 the current agent. The packages are pinned to compatible major-version ranges to
 reduce surprise breakage as the LangChain ecosystem evolves.
+On Intel Macs running Python 3.12 or later, `sentence-transformers` is skipped
+because PyTorch has no compatible wheel; local Hugging Face embeddings need a
+supported platform or Python 3.11.
 
 ### 3. Create your local environment file
 

@@ -32,7 +32,8 @@ langchain-ollama>=0.2.0,<2.0             # ChatOllama -- classroom fallback if G
 chromadb>=0.5.0,<1.0
 langchain-chroma>=0.1.4,<2.0
 langchain-huggingface>=0.0.3,<2.0        # free local embeddings (all-MiniLM-L6-v2)
-sentence-transformers>=2.7.0,<4.0; sys_platform != "darwin" or platform_machine != "x86_64"  # PyTorch has no supported Intel macOS wheel
+# PyTorch has no compatible Intel macOS wheel for Python 3.12+.
+sentence-transformers>=2.7.0,<4.0; python_version < "3.12" or sys_platform != "darwin" or platform_machine != "x86_64"
 
 # --- Session 6+: Evaluation (LLM-as-judge) ---
 openai>=1.0.0,<2.0                        # GPT-4o-mini as the eval judge (different provider from Groq)
