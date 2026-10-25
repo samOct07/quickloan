@@ -1,10 +1,16 @@
 """Create the reproducible, fictional SQLite data set used by QuickLoan."""
 
 import sqlite3
+import os
 from pathlib import Path
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
-DATABASE_PATH = PROJECT_DIR / "data" / "fastfinance_data.db"
+configured_database = Path(os.getenv("QUICKLOAN_DATABASE_PATH", "data/fastfinance_data.db"))
+DATABASE_PATH = (
+    configured_database
+    if configured_database.is_absolute()
+    else PROJECT_DIR / configured_database
+)
 
 PRODUCTS = (
     ("personal_loan", "Personal Loan", 12, 60, 2_500_000, 2.0),

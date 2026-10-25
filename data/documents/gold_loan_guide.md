@@ -4,8 +4,9 @@
 
 Gold loans are secured against eligible gold jewellery. The pledged gold is
 authenticated and valued by FastFinance. The maximum amount is subject to the
-applicable regulatory loan-to-value limit, gold purity, valuation, and product
-conditions. A CIBIL minimum does not apply to this secured product, but other
+applicable regulatory loan-to-value limit of 75% of the assessed gold value,
+gold purity, valuation, and a product cap of Rs. 50 lakh. A CIBIL minimum does
+not apply to this secured product, but other
 eligibility and identity checks still apply.
 
 ## Repayment options
