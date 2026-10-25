@@ -2,8 +2,8 @@
 # Install once and keep for the full 18 sessions:
 #   pip install -r requirements.txt
 #
-# Packages are included upfront to avoid mid-session install interruptions.
-# Group comments identify the first planned course milestone for each package.
+# All packages are included upfront to avoid mid-session install interruptions.
+# Each group comment shows which session first uses that package.
 #
 # Upper bounds are set on packages with a history of breaking changes across
 # major versions (langchain ecosystem, pydantic, openai). This prevents pip
@@ -21,10 +21,10 @@ langgraph-api>=0.11.0,<1.0                # Studio in-app traces require session
 langchain>=0.3.0,<2.0
 langchain-core>=0.3.0,<2.0
 langchain-text-splitters>=0.3.0,<2.0      # RecursiveCharacterTextSplitter (split from langchain in 0.3)
-langchain-groq>=0.1.9,<2.0               # Groq chat integration used by QuickLoan
+langchain-groq>=0.1.9,<2.0               # Groq (openai/gpt-oss-20b) -- the agent LLM
 
 # --- Session 1+: Environment and runtime ---
-python-dotenv>=1.0.0,<2.0                 # loads project-root .env from quickloan/config.py
+python-dotenv>=1.0.0,<2.0                 # reads .env -- first line of every agent file
 pydantic>=2.0.0,<3.0                      # state validation, structured outputs
 langchain-ollama>=0.2.0,<2.0             # ChatOllama -- classroom fallback if Groq is unreachable (S01 instructor notes)
 
@@ -32,7 +32,7 @@ langchain-ollama>=0.2.0,<2.0             # ChatOllama -- classroom fallback if G
 chromadb>=0.5.0,<1.0
 langchain-chroma>=0.1.4,<2.0
 langchain-huggingface>=0.0.3,<2.0        # free local embeddings (all-MiniLM-L6-v2)
-sentence-transformers>=2.7.0,<4.0        # backing library for HuggingFaceEmbeddings
+sentence-transformers>=2.7.0,<4.0; sys_platform != "darwin" or platform_machine != "x86_64"  # PyTorch has no supported Intel macOS wheel
 
 # --- Session 6+: Evaluation (LLM-as-judge) ---
 openai>=1.0.0,<2.0                        # GPT-4o-mini as the eval judge (different provider from Groq)
@@ -58,8 +58,8 @@ streamlit>=1.35.0,<2.0
 fastapi>=0.115.0,<1.0
 uvicorn[standard]>=0.30.0,<1.0
 
-# --- Session 17+: Community integrations ---
-langchain-community>=0.4.0,<1.0          # Additional document loaders and integrations
+# --- Session 17+: Compliance (SEBI regulation ingest) ---
+langchain-community>=0.4.0,<1.0          # TextLoader used by ingest_sebi.py
 
 # --- Session 18+: Production security hardening ---
 pydantic-settings>=2.0.0,<3.0            # Settings with startup validation

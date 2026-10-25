@@ -1,10 +1,4 @@
 # QuickLoan -- Product Requirements Document
-## Agentic AI Engineering, Batch 2, October 2026
-
-**Status:** v1.2
-**Owner:** Ketan (Instructor)
-**Track:** Banking / Lending (Launchpad -- participant-built)
-**Last updated:** June 2026
 
 > **New to these terms?** See [`ai-glossary.md`](ai-glossary.md) — it defines every AI and agentic engineering term used here, in the order you will first encounter it during the course.
 
