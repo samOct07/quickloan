@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: quickloan
+    runtime: docker
+    plan: starter
+    healthCheckPath: /_stcore/health
+    disk:
+      name: quickloan-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: QUICKLOAN_DATABASE_PATH
+        value: /var/data/fastfinance_data.db
+      - key: QUICKLOAN_CHECKPOINT_PATH
+        value: /var/data/checkpoints.db
+      - key: QUICKLOAN_VECTORSTORE_PATH
+        value: /var/data/vectorstore
+      - key: QUICKLOAN_USE_MCP
+        value: "true"
+      - key: QUICKLOAN_REDACTED_TRACING
+        value: "true"
+      - key: LANGSMITH_PROJECT
+        value: batch1-quickloan
+      - key: QUICKLOAN_LLM_PROVIDER
+        value: groq
+      - key: QUICKLOAN_GROQ_INPUT_USD_PER_MILLION_TOKENS
+        value: "0.11"
+      - key: QUICKLOAN_GROQ_OUTPUT_USD_PER_MILLION_TOKENS
+        value: "0.34"
+      - key: GROQ_API_KEY
+        sync: false
+      - key: LANGSMITH_API_KEY
+        sync: false

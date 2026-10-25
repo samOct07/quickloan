@@ -1,0 +1,198 @@
+"""Streamlit session, graph interaction, and component rendering."""
+
+import sqlite3
+from typing import Literal, TypedDict
+from uuid import uuid4
+
+import streamlit as st
+from langgraph.checkpoint.sqlite import SqliteSaver
+from langgraph.types import Command
+
+from .agent import invoke_graph
+from .config import CHECKPOINT_DB
+from .graph import AgentGraph, build_graph
+from .state import initial_state
+
+
+class ChatMessage(TypedDict):
+    role: Literal["user", "assistant"]
+    content: str
+
+
+class ReviewPayload(TypedDict):
+    customer_message: str
+    income: float | None
+    cibil_score_masked: str
+    loan_amount_requested: float | None
+    escalation_reason: str
+
+
+@st.cache_resource
+def get_app() -> AgentGraph:
+    """Create one graph/checkpointer shared by this Streamlit server process.
+
+    Streamlit reruns the script after UI actions, so caching avoids opening a
+    new SQLite connection and graph on every rerun. The thread ID remains
+    session-scoped; this demo setup is not a substitute for production
+    multi-instance persistence.
+    """
+    CHECKPOINT_DB.parent.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(str(CHECKPOINT_DB), check_same_thread=False)
+    return build_graph(checkpointer=SqliteSaver(connection))
+
+
+def initialize_session() -> None:
+    """Initialize browser-scoped state with a fresh graph thread identifier."""
+    st.session_state.setdefault("thread_id", str(uuid4()))
+    st.session_state.setdefault("graph_started", False)
+    st.session_state.setdefault("chat_messages", [])
+    st.session_state.setdefault("pending_approval", None)
+    st.session_state.setdefault("cibil_score", None)
+    st.session_state.setdefault("last_rate_result", None)
+
+
+def render_header() -> None:
+    st.title("QuickLoan -- FastFinance India")
+    st.caption(
+        "Pre-qualification information only. Final lending decisions require "
+        "verification; this assistant cannot approve a loan."
+    )
+
+
+def render_sidebar() -> None:
+    with st.sidebar:
+        st.subheader("Current session")
+        st.text(f"Session ID: {st.session_state['thread_id']}")
+        score = st.session_state["cibil_score"]
+        masked_score = f"***{str(score)[-3:]}" if score is not None else "Not provided"
+        st.text(f"CIBIL score: {masked_score}")
+
+        rate = st.session_state["last_rate_result"]
+        st.text("Last rate lookup:")
+        if rate and "applicable_rate" in rate:
+            st.write(
+                f"{rate['applicable_rate']:.2f}% p.a. "
+                f"(effective {rate['effective_date']})"
+            )
+        elif rate and "error" in rate:
+            st.write("No matching CIBIL rate slab.")
+        else:
+            st.write("No rate lookup in this session.")
+
+        interaction = st.session_state.get("last_interaction")
+        if interaction:
+            usage = interaction.get("token_usage", {})
+            st.text("Last interaction")
+            st.write(f"Latency: {interaction.get('latency_ms', 0):.0f} ms")
+            st.write(
+                f"Tokens: {usage.get('input_tokens', 0)} in / "
+                f"{usage.get('output_tokens', 0)} out"
+            )
+            st.write(
+                "Estimated provider cost: "
+                f"${interaction.get('estimated_cost_usd', 0):.8f}"
+            )
+            st.caption(
+                "Session-to-date estimate: "
+                f"${interaction.get('total_estimated_cost_usd', 0):.8f}"
+            )
+            st.caption(
+                "Estimate uses configurable Groq rates, not a billing statement. "
+                "Ollama reports $0 provider API cost and excludes local compute."
+            )
+
+        if st.button("Clear this session"):
+            graph = get_app()
+            graph.checkpointer.delete_thread(st.session_state["thread_id"])
+            for key in (
+                "thread_id",
+                "graph_started",
+                "chat_messages",
+                "pending_approval",
+                "cibil_score",
+                "last_rate_result",
+                "last_interaction",
+                "latest_result",
+            ):
+                st.session_state.pop(key, None)
+            st.rerun()
+
+
+def render_chat_history() -> None:
+    for message in st.session_state["chat_messages"]:
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
+
+
+def render_approval_card() -> None:
+    payload: ReviewPayload | None = st.session_state.get("pending_approval")
+    if not payload:
+        return
+    st.warning("Loan-officer review is required for this request.")
+    st.write(f"**Applicant message:** {payload['customer_message']}")
+    income = payload["income"]
+    st.write(
+        "**Stated monthly income:** "
+        + (f"Rs. {income:,.0f}" if income is not None else "Not provided")
+    )
+    st.write(f"**CIBIL score:** {payload['cibil_score_masked']}")
+    amount = payload["loan_amount_requested"]
+    st.write(
+        "**Requested amount:** "
+        + (f"Rs. {amount:,.0f}" if amount is not None else "Not provided")
+    )
+    st.write(f"**Reason:** {payload['escalation_reason']}")
+    st.caption(
+        "Escalation is not sent to an officer by this demo. Contact FastFinance "
+        "directly for human assistance."
+    )
+    qualify_column, escalate_column = st.columns(2)
+    with qualify_column:
+        if st.button("Qualify Automatically", type="primary"):
+            resume_approval("qualify")
+    with escalate_column:
+        if st.button("Escalate to Loan Officer"):
+            resume_approval("escalate")
+
+
+def resume_approval(decision: Literal["qualify", "escalate"]) -> None:
+    graph = get_app()
+    config = {"configurable": {"thread_id": st.session_state["thread_id"]}}
+    result = invoke_graph(graph, Command(resume=decision), config)
+    st.session_state["pending_approval"] = None
+    st.session_state["graph_started"] = True
+    st.session_state["latest_result"] = result
+    st.session_state["cibil_score"] = result.get("stated_cibil_score")
+    st.session_state["last_rate_result"] = result.get("last_rate_result")
+    st.session_state["last_interaction"] = result
+    st.session_state["chat_messages"].append(
+        ChatMessage(role="assistant", content=result["response"])
+    )
+    st.rerun()
+
+
+def submit_question(question: str) -> None:
+    st.session_state["chat_messages"].append(ChatMessage(role="user", content=question))
+    config = {"configurable": {"thread_id": st.session_state["thread_id"]}}
+    # Only the first call needs a fully initialized state. Later turns rely on
+    # the checkpointer to restore the thread and submit a partial update.
+    payload = (
+        initial_state(question)
+        if not st.session_state["graph_started"]
+        else {"customer_message": question}
+    )
+    result = invoke_graph(get_app(), payload, config)
+
+    st.session_state["graph_started"] = True
+    st.session_state["latest_result"] = result
+    st.session_state["last_interaction"] = result
+    st.session_state["cibil_score"] = result.get("stated_cibil_score")
+    st.session_state["last_rate_result"] = result.get("last_rate_result")
+    interrupts = result.get("__interrupt__", ())
+    if interrupts:
+        st.session_state["pending_approval"] = interrupts[0].value
+        st.rerun()
+    st.session_state["chat_messages"].append(
+        ChatMessage(role="assistant", content=result["response"])
+    )
+    st.rerun()
