@@ -211,7 +211,7 @@ quickloan/
   tests/                     Offline unit tests for seeding and graph routing
   docs/
     implementation-guide.md  File map, design reasoning, and next steps
-    wiki/                     Canonical topic-based Wiki page sources
+    wiki/                     Canonical Wiki pages and _Sidebar.md navigation
     wiki-git-workflow.md      GitHub Wiki initialization and Git workflow
     quickloan-prd.md          Product requirements and acceptance criteria
     wealthdesk-prd.md         Reference PRD for shared course patterns

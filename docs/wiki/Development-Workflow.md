@@ -5,7 +5,8 @@ There are two Git repositories involved in documentation:
 1. The main project repo (`quickloan.git`) contains code, tests, PRD, and the
    version-controlled Wiki source files under `docs/wiki/`.
 2. The GitHub Wiki repo (`quickloan.wiki.git`) contains the pages displayed in
-   the repository's Wiki tab. It has a separate history and remote.
+   the repository's Wiki tab, including `_Sidebar.md` for custom navigation. It
+   has a separate history and remote.
 
 Edit the `docs/wiki/` source pages in the main repository first, so changes are
 reviewed and preserved with the project. Publish those Markdown pages to the
@@ -34,7 +35,8 @@ after tests pass.
 
 ## Publish Wiki pages
 
-After the Wiki has been initialized on GitHub, clone its Git remote separately:
+After the Wiki has been initialized on GitHub, clone its Git remote separately.
+The `*.md` copy and add commands include `_Sidebar.md`:
 
 ```bash
 git clone git@github.com:samOct07/quickloan.wiki.git ../quickloan-wiki

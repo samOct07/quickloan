@@ -31,7 +31,8 @@ The GitHub Wiki feature is enabled. GitHub may not create the
 ## Publish the maintained pages
 
 Run from the root of your main QuickLoan clone after the Wiki has been
-initialized:
+initialized. The wildcard includes `_Sidebar.md`, which GitHub uses as the
+Wiki's custom navigation:
 
 ```bash
 git clone git@github.com:samOct07/quickloan.wiki.git ../quickloan-wiki

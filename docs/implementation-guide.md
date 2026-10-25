@@ -86,7 +86,7 @@ nodes in a later milestone.
 | [`langgraph.json`](../langgraph.json) | Registers `quickloan.agent:graph` as the `quickloan` graph and loads `.env` locally. | Studio needs a discoverable module-level graph; JSON has no comments, so this guide explains its fields. |
 | [`.env.example`](../.env.example) | Lists environment variable names with harmless placeholders. | Documents configuration needs without putting credentials in source control. |
 | [`.gitignore`](../.gitignore) | Excludes secrets, virtual environments, caches, and generated databases/vector stores. | Those are local state or credentials and should not be shared as source files. |
-| [`docs/wiki/`](wiki/Home.md) | Canonical topic-based Wiki Markdown pages. | Keeps human-reviewed Wiki content versioned with the main project before it is copied to GitHub's separate Wiki repository. |
+| [`docs/wiki/`](wiki/Home.md) | Canonical topic-based Wiki Markdown pages, including `_Sidebar.md`. | Keeps human-reviewed Wiki content and navigation versioned with the main project before it is copied to GitHub's separate Wiki repository. |
 | [`docs/wiki-git-workflow.md`](wiki-git-workflow.md) | Explains first-time GitHub Wiki initialization and how to publish pages using Git. | The GitHub Wiki uses its own repository/history; this prevents confusing Wiki pushes with normal project pushes. |
 
 The requirements list is intentionally broader than what the current code

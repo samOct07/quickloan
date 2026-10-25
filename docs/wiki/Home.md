@@ -14,6 +14,9 @@ FastFinance India. Use this Wiki for quick, topic-based project guidance.
 - [Development Workflow](Development-Workflow) — work with project Git and Wiki Git.
 - [Troubleshooting](Troubleshooting) — common setup and runtime issues.
 
+Use the custom sidebar to move between these guides and open the source
+repository or its full implementation documentation.
+
 ## Source of truth
 
 The Wiki pages are a readable overview. The code and project documentation in
