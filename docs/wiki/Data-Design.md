@@ -40,3 +40,16 @@ present them as real offers or use them to make a real lending decision.
 
 See `data/seed.py` and the source documents in the main repository for the
 current values.
+
+## Future production boundary
+
+The demo's SQLite database and LangGraph checkpoint are not a production
+multi-customer data platform. A future bank integration would need approved
+data sources, authenticated and authorized access, data minimization,
+retention/deletion rules, backups, and operational controls before real
+applicant data is used. The extension or widget should not collect data by
+reading a bank page; customers should deliberately provide only information
+needed for the approved interaction.
+
+See [Future Roadmap](Future-Roadmap) for the proposed API and browser
+integration phases.

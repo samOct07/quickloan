@@ -11,8 +11,10 @@ FastFinance India. Use this Wiki for quick, topic-based project guidance.
 - [Getting Started](Getting-Started) — install, configure, seed, run, and test.
 - [Architecture](Architecture) — follow a message through the LangGraph.
 - [Data Design](Data-Design) — understand SQLite, source documents, and seeded data.
+- [Future Roadmap](Future-Roadmap) — proposed API, opt-in extension/widget, safeguards, and delivery phases.
 - [Development Workflow](Development-Workflow) — work with project Git and Wiki Git.
 - [Troubleshooting](Troubleshooting) — common setup and runtime issues.
+- [Render checklist](https://github.com/samOct07/quickloan/blob/main/docs/render-deployment-checklist.md) — deployment tasks to complete after local testing.
 
 Use the custom sidebar to move between these guides and open the source
 repository or its full implementation documentation.
@@ -27,7 +29,17 @@ and the [QuickLoan PRD](https://github.com/samOct07/quickloan/blob/main/docs/qui
 
 ## Current implementation boundary
 
-The current project includes the SQLite seed data and an initial S03 query
-routing graph. ChromaDB ingestion/retrieval, live SQLite rate and eligibility
-tools, and EMI calculation are future milestones. The agent is designed to
-state when those capabilities are unavailable rather than invent answers.
+The project includes RAG, SQLite eligibility/rate lookups, deterministic EMI,
+MCP tools, compliance checks, Streamlit chat/HITL, offline evaluation, optional
+redacted LangSmith traces, and Docker/Render configuration. It remains a
+fictional training demonstration: no loans are approved and review actions do
+not contact an officer. See the
+[implementation guide](https://github.com/samOct07/quickloan/blob/main/docs/implementation-guide.md)
+for architecture, privacy, and deployment boundaries.
+
+## Future direction
+
+An opt-in browser extension or bank-embedded widget is a possible future
+customer interface, not a current feature. The proposed roadmap first calls
+for a secure API, bank-approved privacy and security controls, and a real
+human-support workflow. See [Future Roadmap](Future-Roadmap).

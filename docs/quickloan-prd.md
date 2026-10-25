@@ -588,7 +588,7 @@ Hypothesis: v2 should improve refusal quality scores on "guaranteed approval" ad
 | Response time (multi-agent, Streamlit) | Under 8 seconds |
 | EMI calculation accuracy | Within Rs. 5 of formula-correct value |
 | API cost for full course | Under Rs. 500 total |
-| LLM (agent) | Groq meta-llama/llama-4-scout-17b-16e-instruct |
+| LLM (agent) | Groq `openai/gpt-oss-120b` by default; override with `QUICKLOAN_GROQ_MODEL` |
 | LLM (eval judge) | Different model or provider (e.g. OpenAI GPT-4o-mini) |
 | Local fallback | Ollama llama3.2:3b |
 | Eval baseline pass rate | 75% mean at US-05, 80% at US-15 |

@@ -17,36 +17,51 @@ If you are new to the code, read these in order:
    walkthrough, request flow, design reasoning, and next development steps.
 3. [`QuickLoan PRD`](docs/quickloan-prd.md) for product requirements and
    acceptance criteria.
-4. [`AI glossary`](docs/ai-glossary.md) for terms used in the course.
-5. [`Wiki source pages`](docs/wiki/Home.md) for concise topic-based guides, or
+4. [`Render deployment checklist`](docs/render-deployment-checklist.md) for
+   hosting setup to complete later.
+5. [`AI glossary`](docs/ai-glossary.md) for terms used in the course.
+6. [`Wiki source pages`](docs/wiki/Home.md) for concise topic-based guides, or
    the [GitHub Wiki](https://github.com/samOct07/quickloan/wiki) after its first
    page is initialized.
 
-## What is implemented now
+## Implemented capabilities
 
-This project has the US-00 data foundation and a first S03/US-07 routing
-foundation:
+- LangGraph routes document, rate/eligibility, EMI, complex-review, and
+  out-of-scope requests to specialist steps.
+- ChromaDB RAG indexes six source documents and cites retrieved filenames.
+- SQLite tools return seeded eligibility/rate results; the EMI formula is
+  deterministic. MCP STDIO exposes the same three data tools.
+- Multi-turn state remembers the most recently stated profile values.
+- Compliance checks, prompt-injection guards, CIBIL disclosure, and a
+  human-in-the-loop pause/resume flow are included.
+- Streamlit provides chat, masked CIBIL status, last rate result, token and
+  latency metrics, an estimated provider cost, and session clearing.
+- LangSmith tracing is optional and redacts applicant text and financial
+  values. Baseline evaluation, prompt versions, Docker, and Render Blueprint
+  configuration are included.
 
-- A repeatable SQLite seed script for four loan products, eligibility rules,
-  CIBIL-based rate slabs, and rate history.
-- Six text documents ready to become sources for a later retrieval (RAG) step.
-- A LangGraph with five outcomes: SIMPLE-DOC, SIMPLE-RATE, SIMPLE-EMI,
-  COMPLEX, and OUT_OF_SCOPE.
-- A terminal chat loop with a persistent per-process conversation thread.
-- Tests for graph routing, history persistence, database contents, and seed
-  repeatability.
+This remains a **training demonstration, not a production lending service**.
+The data is fictional; the “Escalate to Loan Officer” action does not actually
+notify an officer. See the [implementation guide](docs/implementation-guide.md)
+for the architecture, privacy boundary, and limitations.
 
-This is a **foundation, not a finished lending agent**. In particular, the
-current app does not yet ingest documents into ChromaDB, query SQLite for a
-personalized eligibility or rate result, or calculate EMIs. It clearly declines
-to guess at these answers. See the implementation guide for the remaining work
-and the PRD for the complete target behavior.
+## Future plans
+
+An opt-in browser extension or bank-embedded widget is a possible future
+customer interface, not an existing feature. It would require a secure,
+authenticated HTTPS API, bank-approved domain access, privacy and security
+controls, production-ready persistence, and a real human-support workflow.
+The extension should open only through a customer action and must not inspect
+bank account pages or credentials. See the Wiki's
+[Future Roadmap](docs/wiki/Future-Roadmap.md) for the proposed architecture,
+safeguards, and delivery phases.
 
 ## Requirements
 
-- Python 3.12 for the dependency set (the source code itself uses Python 3.11+
-  features)
+- Python 3.12 for the complete dependency set
 - A Groq API key to run the live classifier and conversational model
+- An OpenAI API key only for hosted LLM-as-judge evaluation
+- A LangSmith API key only for hosted tracing/evaluation
 - Git (optional, if you are not already working from a clone)
 
 The code uses Python 3.11+ features such as `TypedDict` and union type syntax.
@@ -64,15 +79,15 @@ projects on your computer.
 **macOS/Linux**
 
 ```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
+python3.12 -m venv .venv312
+source .venv312/bin/activate
 ```
 
 **Windows PowerShell**
 
 ```powershell
-py -3.12 -m venv .venv
-.venv\Scripts\Activate.ps1
+py -3.12 -m venv .venv312
+.venv312\Scripts\Activate.ps1
 ```
 
 ### 2. Install the project dependencies
@@ -82,12 +97,10 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-The requirements file includes packages for planned course milestones as well as
-the current agent. The packages are pinned to compatible major-version ranges to
-reduce surprise breakage as the LangChain ecosystem evolves.
-On Intel Macs running Python 3.12 or later, `sentence-transformers` is skipped
-because PyTorch has no compatible wheel; local Hugging Face embeddings need a
-supported platform or Python 3.11.
+The requirements file includes the complete application stack. On Intel Macs,
+the document index uses CPU ONNX embeddings; PyTorch-based
+`sentence-transformers` is skipped because compatible wheels are unavailable
+for this setup.
 
 ### 3. Create your local environment file
 
@@ -103,32 +116,55 @@ cp .env.example .env
 Copy-Item .env.example .env
 ```
 
-Edit `.env` and replace `GROQ_API_KEY` with your key. The other keys are
-placeholders for later milestones. `.env` is ignored by Git: do not commit or
-share it.
+Edit `.env` and replace `GROQ_API_KEY` with your key. `LANGSMITH_API_KEY` and
+`OPENAI_API_KEY` are optional unless using hosted tracing or evaluation. `.env`
+is ignored by Git: do not commit or share it.
 
 ### 4. Create the local SQLite database
 
+The app initializes the SQLite sample data and the ChromaDB document index
+automatically on its first startup. To seed or rebuild them manually:
+
 ```bash
-python data/seed.py
+python -m data.seed
+python -m data.ingest
 ```
 
-This writes `data/fastfinance_data.db` from the constants and schema in
-[`data/seed.py`](data/seed.py). Running the command again recreates the database
-from scratch, which makes the sample data reproducible. The generated database
-is ignored by Git.
+`data.seed` drops and recreates its generated tables. Do not run it against
+production data.
 
 ### 5. Start QuickLoan
 
 ```bash
-python -m quickloan.agent
+streamlit run app.py
 ```
 
-Ask a question in the terminal. Type `quit`, `exit`, or `bye` to finish. The
-classifier and conversational answers use the configured Groq model. For rate,
-eligibility, EMI, and document queries, this early version reports when the
-required tool or retrieval component has not been implemented rather than
-inventing an answer.
+To use the terminal chat instead, run `python -m quickloan.agent`. Type `quit`,
+`exit`, or `bye` to finish. The default provider is Groq; Ollama can be selected
+with `QUICKLOAN_LLM_PROVIDER=ollama` and configured model/base URL settings.
+Groq defaults to `openai/gpt-oss-120b`; choose another available model with
+`QUICKLOAN_GROQ_MODEL` in `.env`.
+
+### Run the local Docker app
+
+With Docker Desktop running, build and start the local Streamlit container:
+
+```bash
+docker build -t quickloan:local .
+docker run --rm --name quickloan-local \
+  --env-file .env \
+  -p 127.0.0.1:8501:8501 \
+  -v quickloan-local-data:/var/data \
+  -e QUICKLOAN_DATABASE_PATH=/var/data/fastfinance_data.db \
+  -e QUICKLOAN_CHECKPOINT_PATH=/var/data/checkpoints.db \
+  -e QUICKLOAN_VECTORSTORE_PATH=/var/data/vectorstore \
+  quickloan:local
+```
+
+Open `http://localhost:8501`. The named Docker volume keeps the generated
+SQLite, checkpoint, and Chroma files between container runs. Stop with
+`Ctrl+C`; `--rm` removes the stopped container but not its named volume. Do not
+share your `.env` file or put secrets in the image.
 
 ## Run the tests
 
@@ -153,8 +189,8 @@ langgraph dev
 ```
 
 The graph registered in Studio is `quickloan`, at
-`quickloan.agent:graph`. The module-level graph intentionally has no SQLite
-checkpointer; the terminal app attaches its own checkpointer at runtime.
+`quickloan.agent:graph`. LangGraph Studio supplies persistence for this exported
+graph; the terminal and Streamlit apps attach SQLite checkpointers at runtime.
 
 ## Use VS Code to run and debug
 
@@ -167,8 +203,8 @@ Open the QuickLoan folder itself as the VS Code workspace. The checked-in
   creation script. Running it replaces the generated seed database.
 - **Debug QuickLoan tests** — runs the offline pytest suite in the debugger.
 
-Create the `.venv` and `.env` files using the setup steps above, then choose
-`.venv` as the selected Python interpreter if VS Code has not selected it
+Create the `.venv312` and `.env` files using the setup steps above, then choose
+`.venv312` as the selected Python interpreter if VS Code has not selected it
 automatically. Set a breakpoint in a Python file, open **Run and Debug**
 (`F5`), and select the configuration you want.
 
@@ -187,6 +223,31 @@ VS Code will offer to install these when you open the repository:
 The Python, Python Debugger, and Pylance extensions are the core
 recommendations. Ruff, spell-checking, and LangGraph tooling are helpful
 development add-ons.
+
+## Deploy to Render
+
+The repository includes [`render.yaml`](render.yaml) as a Render Blueprint.
+Deployment is deferred while local development is the focus. When ready, follow
+the [Render deployment checklist](docs/render-deployment-checklist.md).
+To deploy:
+
+1. Push this repository to GitHub and connect it to Render.
+2. Create a new **Blueprint** and select the repository.
+3. Supply `GROQ_API_KEY` as a secret when prompted. `LANGSMITH_API_KEY` is
+   optional; leave tracing disabled or omit a key if you do not use LangSmith.
+4. Review the `quickloan` web service and its persistent disk mounted at
+   `/var/data`, then apply the Blueprint.
+5. Wait for the Docker build and health check at `/_stcore/health` to pass.
+   Render then provides the public service URL.
+
+The local `Dockerfile` uses the smaller production dependency set in
+[`requirements-render.txt`](requirements-render.txt); it can be checked with
+`docker build -t quickloan .` and run with
+`docker run --env-file .env -p 127.0.0.1:8501:8501 quickloan`. The full course and
+evaluation dependency set remains in [`requirements.txt`](requirements.txt).
+Do not put real keys in a Docker image or source file. Deployment requires
+your Render account and provider credentials; the repository configuration
+alone cannot publish the service.
 
 ## Wiki and documentation Git workflow
 
@@ -208,11 +269,23 @@ quickloan/
     extensions.json        Recommended VS Code extensions
     launch.json             Run/debug configs for agent, seed script, and tests
     settings.json           Workspace Python, pytest, and spelling settings
-  quickloan/                 Agent package: graph, state, prompts, and model setup
+  quickloan/
+    agents/                  Typed LangGraph nodes split by responsibility
+    graph.py                 StateGraph wiring and compiled local graph
+    state.py                 MessagesState-based TypedDict state contract
+    web.py                   Streamlit session/components and UI actions
+    tools.py                 Validated data functions and LLM construction
   data/
-    seed.py                  Rebuilds the local SQLite training database
-    documents/               Six source documents for the planned RAG milestone
-  tests/                     Offline unit tests for seeding and graph routing
+    seed.py                  Rebuilds the fictional SQLite training database
+    ingest.py                Builds the ChromaDB source index
+    evals/                   Governed dataset and hosted evaluation runner
+    documents/               Six RAG source documents
+  tests/                     Offline tools, routing, safety, and eval tests
+  app.py                     Streamlit web interface
+  mcp_server.py              MCP STDIO tool server
+  Dockerfile                 Container build
+  requirements-render.txt    Runtime-only container dependencies
+  render.yaml                Render Blueprint
   docs/
     implementation-guide.md  File map, design reasoning, and next steps
     wiki/                     Canonical Wiki pages and _Sidebar.md navigation
@@ -221,7 +294,7 @@ quickloan/
     wealthdesk-prd.md         Reference PRD for shared course patterns
     ai-glossary.md            Course terminology
   .env.example               Safe template for local configuration
-  requirements.txt            Runtime and planned milestone dependencies
+  requirements.txt            Complete runtime and evaluation dependencies
   langgraph.json              LangGraph Studio graph configuration
 ```
 
