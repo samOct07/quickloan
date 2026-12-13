@@ -3,6 +3,7 @@
 import os
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -16,6 +17,18 @@ os.environ.setdefault("LANGSMITH_PROJECT", "quickloan-tests")
 os.environ.setdefault("OPENAI_API_KEY", "test-key")
 os.environ.setdefault("QUICKLOAN_USE_MCP", "false")
 os.environ.setdefault("QUICKLOAN_REDACTED_TRACING", "false")
+
+
+@pytest.fixture(autouse=True)
+def offline_input_guard(monkeypatch):
+    """Keep graph tests offline while treating ordinary fixture prompts as safe."""
+    from quickloan.agents import input_guard
+
+    class SafePromptGuard:
+        def invoke(self, _messages):
+            return SimpleNamespace(content="0.01")
+
+    monkeypatch.setattr(input_guard, "get_guard_llm", SafePromptGuard)
 
 
 @pytest.fixture

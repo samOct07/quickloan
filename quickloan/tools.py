@@ -12,6 +12,8 @@ from langchain_ollama import ChatOllama
 
 from .config import (
     DATABASE_PATH,
+    LLAMAGUARD_MAX_TOKENS,
+    LLAMAGUARD_MODEL,
     MAX_TOKENS,
     MODEL_NAME,
     OLLAMA_BASE_URL,
@@ -63,6 +65,22 @@ def get_llm(*, classifier: bool = False) -> Any:
         model=MODEL_NAME,
         temperature=0.0 if classifier else TEMPERATURE,
         max_tokens=512 if classifier else MAX_TOKENS,
+    )
+
+
+def get_guard_llm() -> ChatGroq:
+    """Create the Groq-hosted Prompt Guard client independently of the chat provider."""
+    api_key = os.getenv("GROQ_API_KEY")
+    if not api_key or api_key == "your_groq_api_key_here":
+        raise RuntimeError(
+            "GROQ_API_KEY is required for Llama Prompt Guard, including when "
+            "QUICKLOAN_LLM_PROVIDER=ollama."
+        )
+    return ChatGroq(
+        api_key=api_key,
+        model=LLAMAGUARD_MODEL,
+        temperature=0.0,
+        max_tokens=LLAMAGUARD_MAX_TOKENS,
     )
 
 

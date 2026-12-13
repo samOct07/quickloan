@@ -9,7 +9,7 @@ from ..config import CLASSIFY_SYSTEM
 from ..state import QuickLoanState, Route
 from ..tools import get_llm
 from .common import add_token_usage, usage_from_response
-from .policy import deterministic_route, is_guarded_input
+from .policy import deterministic_route
 from .profile import profile_updates
 
 NodeName = Literal["documents", "rates", "calculator", "review", "decline"]
@@ -46,13 +46,6 @@ def classify(state: QuickLoanState) -> QuickLoanState:
     if not message or len(message) > 2000:
         return {**updates, "query_type": "OUT_OF_SCOPE", "route": "OUT_OF_SCOPE"}
 
-    if is_guarded_input(message):
-        return {
-            **updates,
-            "query_type": "OUT_OF_SCOPE",
-            "route": "OUT_OF_SCOPE",
-            "guarded_input": True,
-        }
     if state.get("hitl_resolved"):
         # Resuming a review should run the financial checks, not pause at the
         # same review node again.

@@ -183,6 +183,10 @@ def submit_question(question: str) -> None:
     )
     result = invoke_graph(get_app(), payload, config)
 
+    if result.get("guard_reason") == "pii":
+        st.session_state["chat_messages"][-1] = ChatMessage(
+            role="user", content="[Sensitive identifier removed]"
+        )
     st.session_state["graph_started"] = True
     st.session_state["latest_result"] = result
     st.session_state["last_interaction"] = result

@@ -29,6 +29,7 @@ class QuickLoanState(MessagesState, total=False):
     query_type: Route
     route: Route
     guarded_input: bool
+    guard_reason: Literal["pii", "injection", "llamaguard"] | None
     stated_income: float | None
     stated_cibil_score: int | None
     stated_age: int | None

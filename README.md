@@ -34,7 +34,8 @@ If you are new to the code, read these in order:
 - SQLite tools return seeded eligibility/rate results; the EMI formula is
   deterministic. MCP STDIO exposes the same three data tools.
 - Multi-turn state remembers the most recently stated profile values.
-- Compliance checks, prompt-injection guards, CIBIL disclosure, and a
+- Unicode-normalized input checks, Aadhaar/PAN detection, semantic Llama Prompt
+  Guard screening, compliance checks, CIBIL disclosure, and a
   human-in-the-loop pause/resume flow are included.
 - Streamlit provides chat, masked CIBIL status, last rate result, token and
   latency metrics, an estimated provider cost, and session clearing.
@@ -61,7 +62,8 @@ safeguards, and delivery phases.
 ## Requirements
 
 - Python 3.12 for the complete dependency set
-- A Groq API key to run the live classifier and conversational model
+- A Groq API key for Llama Prompt Guard; also used by the classifier and
+  conversational model when Groq is the configured provider
 - An OpenAI API key only for hosted LLM-as-judge evaluation
 - A LangSmith API key only for hosted tracing/evaluation
 - Git (optional, if you are not already working from a clone)
@@ -118,7 +120,8 @@ cp .env.example .env
 Copy-Item .env.example .env
 ```
 
-Edit `.env` and replace `GROQ_API_KEY` with your key. `LANGSMITH_API_KEY` and
+Edit `.env` and replace `GROQ_API_KEY` with your key. Llama Prompt Guard uses
+Groq even when the conversational provider is Ollama. `LANGSMITH_API_KEY` and
 `OPENAI_API_KEY` are optional unless using hosted tracing or evaluation. `.env`
 is ignored by Git: do not commit or share it.
 

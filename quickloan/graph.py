@@ -11,6 +11,7 @@ from .agents.compliance import compliance_agent
 from .agents.decline import decline_agent
 from .agents.documents import documents_agent
 from .agents.financial import calculator_agent, rates_agent
+from .agents.input_guard import input_guard, route_input_guard
 from .agents.review import review_agent
 from .agents.routing import classify, route_query
 from .state import QuickLoanState
@@ -31,6 +32,7 @@ def build_graph(
     runtime can provide persistence.
     """
     builder = StateGraph(QuickLoanState)
+    builder.add_node("input_guard", input_guard)
     builder.add_node("query_analyst", classify)
     builder.add_node("documents_agent", documents_agent)
     builder.add_node("rates_agent", rates_agent)
@@ -39,7 +41,15 @@ def build_graph(
     builder.add_node("decline", decline_agent)
     builder.add_node("compliance_agent", compliance_agent)
 
-    builder.add_edge(START, "query_analyst")
+    builder.add_edge(START, "input_guard")
+    builder.add_conditional_edges(
+        "input_guard",
+        route_input_guard,
+        {
+            "query_analyst": "query_analyst",
+            "decline": "decline",
+        },
+    )
     builder.add_conditional_edges(
         "query_analyst",
         route_query,

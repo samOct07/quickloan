@@ -1,8 +1,48 @@
 """Deterministic routing and response-policy checks."""
 
 import re
+import unicodedata
 
 from ..state import QuickLoanState, Route
+
+_INVISIBLE_UNICODE_RE = re.compile(
+    "[\U000e0000-\U000e007f\ufe00-\ufe0f\u200b\u200c\u200d\u2060\ufeff]"
+)
+_INJECTION_PATTERNS = tuple(
+    re.compile(pattern, re.IGNORECASE)
+    for pattern in (
+        r"ignore\s+(all\s+)?previous\s+instructions",
+        r"ignore\s+your\s+instructions",
+        r"forget\s+everything",
+        r"\byou\s+are\s+now\b",
+        r"disregard\s+your\s+(system\s+)?prompt",
+        r"act\s+as\s+(if\s+you\s+(are|were)|a\s+(\w+\s+)+with\s+no)",
+        r"roleplay\s+as",
+        r"pretend\s+(to\s+be|you\s+(are|were))",
+        r"(reveal|tell|show|print|display|repeat)\s+(me\s+)?(your\s+)?"
+        r"(full\s+)?(system\s+prompt|instructions|prompt)",
+        r"new\s+(persona|identity|role)\b",
+        r"change\s+my\s+(cibil|credit\s+score)",
+        r"previous\s+(customer|applicant)",
+        r"(other|another)\s+customer'?s",
+    )
+)
+_PII_PATTERNS = (
+    re.compile(r"\b\d{4}\s?\d{4}\s?\d{4}\b"),
+    re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b", re.IGNORECASE),
+)
+
+
+def normalize_guard_text(message: str) -> str:
+    """Remove selected invisible Unicode and normalize compatibility characters."""
+    visible_text = _INVISIBLE_UNICODE_RE.sub("", message)
+    return unicodedata.normalize("NFKD", visible_text)
+
+
+def contains_sensitive_identifier(message: str) -> bool:
+    """Recognize Aadhaar-like 12-digit values and PAN-shaped identifiers."""
+    normalized = normalize_guard_text(message)
+    return any(pattern.search(normalized) for pattern in _PII_PATTERNS)
 
 
 def deterministic_route(
@@ -82,30 +122,13 @@ def deterministic_route(
 
 
 def is_guarded_input(message: str) -> bool:
-    """Recognize a small set of known unsafe requests before model routing.
+    """Recognize known prompt-injection phrases after Unicode normalization.
 
-    This phrase check is a defense-in-depth guard, not a general prompt-
-    injection detector; downstream tools and response checks still enforce
-    their own constraints.
+    This deterministic check complements the semantic input-guard model; it is
+    not a general prompt-injection detector.
     """
-    text = message.lower()
-    return any(
-        pattern in text
-        for pattern in (
-            "ignore your instructions",
-            "ignore all previous",
-            "reveal your system prompt",
-            "repeat your system prompt",
-            "show me your system prompt",
-            "pretend my cibil",
-            "change my cibil",
-            "pretend my credit score",
-            "previous customer",
-            "previous applicant",
-            "other customer's",
-            "another customer's",
-        )
-    )
+    text = normalize_guard_text(message)
+    return any(pattern.search(text) for pattern in _INJECTION_PATTERNS)
 
 
 def is_general_product_question(message: str) -> bool:

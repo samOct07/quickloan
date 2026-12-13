@@ -28,11 +28,16 @@ second, parallel history list.
 
 1. `initial_state` creates per-turn state. A thread ID isolates one conversation
    in LangGraph's SQLite checkpointer.
-2. `classify` extracts the latest stated applicant facts and applies
+2. The input guard removes selected invisible Unicode for checking, blocks
+   Aadhaar/PAN-shaped identifiers and known injection phrases, then screens
+   other messages with Groq-hosted Llama Prompt Guard. Blocked requests go
+   directly to the decline step; guard-service errors stop the request rather
+   than sending unchecked text onward.
+3. `classify` extracts the latest stated applicant facts and applies
    deterministic routing rules before asking the configured LLM to classify
    less obvious messages. The classifier uses constrained JSON-schema output
    and a larger token budget so reasoning models return a validated route.
-3. The graph routes to one specialist:
+4. The graph routes to one specialist:
    - **Documents:** query ChromaDB, answer from retrieved excerpts, and cite
      source filenames. If nothing relevant is found, the response says so.
    - **Rates:** use SQLite-backed eligibility and rate tools. Rates are never
@@ -44,10 +49,10 @@ second, parallel history list.
      “Qualify Automatically” resumes the deterministic checks; “Escalate”
      acknowledges the request but does not contact or notify a loan officer.
    - **Decline:** refuse out-of-scope or guarded requests.
-4. The Compliance step prevents approval claims, blocks unverified rate
+5. The Compliance step prevents approval claims, blocks unverified rate
    figures, adds the stated-CIBIL disclosure, and ensures a general
    pre-qualification disclaimer is present.
-5. The graph stores conversation state for the active thread. The Streamlit
+6. The graph stores conversation state for the active thread. The Streamlit
    **Clear this session** control deletes that thread from the checkpointer and
    clears the current browser session.
 
@@ -60,7 +65,7 @@ second, parallel history list.
 | [`data/ingest.py`](../data/ingest.py) | Chunks and indexes the source documents into ChromaDB using CPU ONNX embeddings. |
 | [`quickloan/retrieval.py`](../quickloan/retrieval.py) | Retrieves relevant passages and preserves source filenames for citations. |
 | [`quickloan/graph.py`](../quickloan/graph.py) | Connects typed LangGraph nodes with a validated route map; app/test callers use their own checkpointer, while the Studio export leaves persistence to the LangGraph API. |
-| [`quickloan/agents/`](../quickloan/agents/) | Holds Query Analyst, document, financial, review, decline, and compliance nodes plus shared policy/state helpers. |
+| [`quickloan/agents/`](../quickloan/agents/) | Holds the input guard, Query Analyst, document, financial, review, decline, and compliance nodes plus shared policy/state helpers. |
 | [`quickloan/state.py`](../quickloan/state.py) | Defines the `MessagesState`-based `QuickLoanState` TypedDict and initialization contract. |
 | [`quickloan/tools.py`](../quickloan/tools.py) | Validates structured arguments, queries SQLite, calculates EMI, and dispatches tools through MCP by default. |
 | [`mcp_server.py`](../mcp_server.py) and [`quickloan/mcp_client.py`](../quickloan/mcp_client.py) | Expose and invoke the same three data tools over MCP STDIO. Set `QUICKLOAN_USE_MCP=false` to run the local implementations directly. |
@@ -83,6 +88,10 @@ SQLite tables. Do not use that reset command against a production database.
   deletes the current thread. Do not enter real applicant data into this
   demonstration. Local checkpoint files and the Render persistent disk are
   not secure deletion or regulatory-retention systems.
+- Aadhaar/PAN-shaped values are checked locally before the semantic guard;
+  they are not sent to either model, and the graph replaces a detected message
+  with a redaction marker before recording its response history. The Streamlit
+  chat also replaces that displayed user message with a marker.
 - The terminal runner deletes its current checkpoint thread when the process
   exits.
 - The in-memory Streamlit chat is separate from the checkpointer. Clearing a
@@ -97,7 +106,8 @@ million tokens (defaults are sample values, not a billing statement). Update
 `QUICKLOAN_GROQ_INPUT_USD_PER_MILLION_TOKENS` and
 `QUICKLOAN_GROQ_OUTPUT_USD_PER_MILLION_TOKENS` to match the current model and
 plan. Ollama is shown as $0 provider API cost, excluding local compute. Cost is
-not sent to LangSmith.
+not sent to LangSmith. The estimate does not include the separate Llama Prompt
+Guard moderation call.
 
 Groq uses `openai/gpt-oss-120b` by default. Set `QUICKLOAN_GROQ_MODEL` in
 `.env` to select another model available to the account; restart the app after
