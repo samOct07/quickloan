@@ -37,6 +37,12 @@ If you are new to the code, read these in order:
 - Unicode-normalized input checks, Aadhaar/PAN detection, semantic Llama Prompt
   Guard screening, compliance checks, CIBIL disclosure, and a
   human-in-the-loop pause/resume flow are included.
+- Model-bound and saved customer chat text redacts names, emails, and numeric
+  values; the original numeric facts remain in local graph state for
+  deterministic checks. Model history and Streamlit requests are bounded.
+- RAG ingestion requires the approved source hashes in
+  [`data/documents/manifest.json`](data/documents/manifest.json) before it
+  replaces the Chroma collection.
 - Streamlit provides chat, masked CIBIL status, last rate result, token and
   latency metrics, an estimated provider cost, and session clearing.
 - LangSmith tracing is optional and redacts applicant text and financial
@@ -70,6 +76,14 @@ safeguards, and delivery phases.
 
 The code uses Python 3.11+ features such as `TypedDict` and union type syntax.
 The installed packages are listed in [`requirements.txt`](requirements.txt).
+The defaults cap recent model history at 8,000 characters and Streamlit requests
+at 10 per session per minute. These in-process limits are for the demo only;
+there is no hard provider-spend cap.
+
+To change an indexed policy document, review the Markdown edit and update its
+SHA-256 entry in `data/documents/manifest.json`, then run `python -m data.ingest`.
+Ingestion rejects unlisted, modified, oversized, or invalidly encoded sources
+before replacing the existing Chroma collection.
 
 ## Setup, step by step
 

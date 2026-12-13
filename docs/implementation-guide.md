@@ -62,7 +62,8 @@ second, parallel history list.
 |---|---|
 | [`data/seed.py`](../data/seed.py) | Creates fictional loan products, eligibility rules, rate slabs, and rate history in SQLite. Re-seeding drops and recreates these tables; it is a development reset, not a production migration. |
 | [`data/documents/`](../data/documents/) | Six source documents used for policy and product guidance. They intentionally do not own changing rate data. |
-| [`data/ingest.py`](../data/ingest.py) | Chunks and indexes the source documents into ChromaDB using CPU ONNX embeddings. |
+| [`data/ingest.py`](../data/ingest.py) | Validates the approved filename/SHA-256 manifest, then chunks and indexes sources into ChromaDB using CPU ONNX embeddings. |
+| [`data/documents/manifest.json`](../data/documents/manifest.json) | Allowlist and content hashes for approved RAG Markdown sources; update only with reviewed document changes. |
 | [`quickloan/retrieval.py`](../quickloan/retrieval.py) | Retrieves relevant passages and preserves source filenames for citations. |
 | [`quickloan/graph.py`](../quickloan/graph.py) | Connects typed LangGraph nodes with a validated route map; app/test callers use their own checkpointer, while the Studio export leaves persistence to the LangGraph API. |
 | [`quickloan/agents/`](../quickloan/agents/) | Holds the input guard, Query Analyst, document, financial, review, decline, and compliance nodes plus shared policy/state helpers. |
@@ -89,9 +90,19 @@ SQLite tables. Do not use that reset command against a production database.
   demonstration. Local checkpoint files and the Render persistent disk are
   not secure deletion or regulatory-retention systems.
 - Aadhaar/PAN-shaped values are checked locally before the semantic guard;
-  they are not sent to either model, and the graph replaces a detected message
-  with a redaction marker before recording its response history. The Streamlit
-  chat also replaces that displayed user message with a marker.
+  blocked messages are replaced with a marker. For accepted messages, names,
+  email addresses, and numeric values are redacted before Prompt Guard and
+  other model calls, and before customer text is retained in chat history.
+  Parsed profile facts remain in graph state for deterministic tools, so they
+  are still present in local checkpoints.
+- The terminal and Streamlit entry points sanitize messages before invoking
+  the graph. Direct graph/API callers must use `prepare_user_message` first;
+  do not submit real applicant data through raw LangGraph Studio inputs.
+- Prompt history is limited to the newest messages within
+  `QUICKLOAN_MAX_CONTEXT_CHARS` (default 8,000). The Streamlit interface allows
+  at most `QUICKLOAN_REQUESTS_PER_SESSION_PER_MINUTE` requests (default 10) per
+  browser session in this process. These are demo limits, not distributed
+  controls; there is no hard provider-spend cap.
 - The terminal runner deletes its current checkpoint thread when the process
   exits.
 - The in-memory Streamlit chat is separate from the checkpointer. Clearing a

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "sources": {
+    "business_loan_guide.md": "2f3526cef3451dbe3cc35862e6136204e32a1197791a1e97343cff7257c84389",
+    "faq.md": "a213def3464c83eba9c9fd4e4a8f5b0d01339f5cdc4142a4d639562e1f48b704",
+    "fastfinance_policy.md": "e671bc67fc012e9d33fad46fa89586da08f7a70e88db9a29189c8a842733bd58",
+    "gold_loan_guide.md": "5ae2ab9233cf07953131d2362890b422bdacea0a10424f60053f5ac947251a4b",
+    "home_loan_guide.md": "d781b5e256d4313f4df5b25f6a0c3523c972f406ef437dd7794f5b217b2d14f6",
+    "personal_loan_guide.md": "d044c8e9cb0ff55ee0aad4d97277766d1410ddf576faf29ef66709e0bbf0723a"
+  }
+}

@@ -29,7 +29,7 @@ class QuickLoanState(MessagesState, total=False):
     query_type: Route
     route: Route
     guarded_input: bool
-    guard_reason: Literal["pii", "injection", "llamaguard"] | None
+    guard_reason: Literal["pii", "injection", "llamaguard", "oversized"] | None
     stated_income: float | None
     stated_cibil_score: int | None
     stated_age: int | None
@@ -52,14 +52,15 @@ class QuickLoanState(MessagesState, total=False):
 
 
 def initial_state(message: str) -> QuickLoanState:
-    """Create a complete starting state for the first turn of a thread.
+    """Create a starting state, extracting profile facts before redacting text.
 
-    Later turns intentionally send only ``customer_message``: the checkpointer
-    restores the prior thread state, and profile extraction refreshes facts
-    from the retained user messages.
+    Runtime callers prepare later turns before invocation as well. The
+    checkpointer restores prior structured facts while chat history stays
+    redacted.
     """
+    from .agents.profile import prepare_user_message
+
     return {
-        "customer_message": message,
         "response": "",
         "messages": [],
         "stated_income": None,
@@ -81,4 +82,5 @@ def initial_state(message: str) -> QuickLoanState:
         "total_token_usage": {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0},
         "last_rate_result": None,
         "interrupt_payload": None,
+        **prepare_user_message(message),
     }

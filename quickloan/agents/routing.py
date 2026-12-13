@@ -10,7 +10,7 @@ from ..state import QuickLoanState, Route
 from ..tools import get_llm
 from .common import add_token_usage, usage_from_response
 from .policy import deterministic_route
-from .profile import profile_updates
+from .profile import profile_updates, redact_model_text
 
 NodeName = Literal["documents", "rates", "calculator", "review", "decline"]
 VALID_ROUTES: frozenset[Route] = frozenset(
@@ -39,7 +39,19 @@ def classify(state: QuickLoanState) -> QuickLoanState:
     it can select a graph node.
     """
     message = state.get("customer_message", "").strip()
+    profile_fields = (
+        "stated_income",
+        "stated_cibil_score",
+        "stated_age",
+        "employment_type",
+        "loan_product",
+        "loan_amount_requested",
+        "tenure_months",
+        "annual_rate_pct",
+        "appraised_gold_value",
+    )
     updates: QuickLoanState = {
+        **{key: state[key] for key in profile_fields if key in state},
         **profile_updates(state, message),
         "token_usage": {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0},
     }
@@ -66,7 +78,7 @@ def classify(state: QuickLoanState) -> QuickLoanState:
         ).invoke(
             [
                 SystemMessage(content=CLASSIFY_SYSTEM),
-                HumanMessage(content=message),
+                HumanMessage(content=redact_model_text(message)),
             ]
         )
         raw_result = result["raw"]

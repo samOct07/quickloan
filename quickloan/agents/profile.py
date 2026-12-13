@@ -6,6 +6,19 @@ from typing import Any
 from langchain_core.messages import HumanMessage
 
 from ..state import QuickLoanState
+from .policy import (
+    contains_sensitive_identifier,
+    is_guarded_input,
+    normalize_guard_text,
+)
+
+_EMAIL_RE = re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.IGNORECASE)
+_NAME_RE = re.compile(
+    r"\bmy name is\s+[A-Za-z][A-Za-z'-]*(?:\s+[A-Za-z][A-Za-z'-]*){0,2}"
+    r"(?=\s*(?:[,.;!?]|$|\band\b))",
+    re.IGNORECASE,
+)
+_NUMBER_RE = re.compile(r"(?<![A-Za-z])\d+(?:[,.]\d+)*(?![A-Za-z])")
 
 
 def profile_updates(state: QuickLoanState, current_message: str) -> QuickLoanState:
@@ -22,6 +35,46 @@ def profile_updates(state: QuickLoanState, current_message: str) -> QuickLoanSta
         found = extract_profile(message.content)
         updates.update({key: value for key, value in found.items() if value is not None})
     return updates
+
+
+def prepare_user_message(message: str) -> QuickLoanState:
+    """Extract useful facts locally, then return only sanitized chat text."""
+    if not message:
+        return {
+            "customer_message": "",
+            "guarded_input": False,
+            "guard_reason": None,
+        }
+    if len(message) > 2000:
+        return {
+            "customer_message": "[Message removed: input too long]",
+            "guarded_input": True,
+            "guard_reason": "oversized",
+            "query_type": "OUT_OF_SCOPE",
+            "route": "OUT_OF_SCOPE",
+        }
+    if contains_sensitive_identifier(message):
+        return {
+            "customer_message": "[Sensitive identifier removed]",
+            "guarded_input": True,
+            "guard_reason": "pii",
+            "query_type": "OUT_OF_SCOPE",
+            "route": "OUT_OF_SCOPE",
+        }
+    if is_guarded_input(message):
+        return {
+            "customer_message": "[Blocked message removed]",
+            "guarded_input": True,
+            "guard_reason": "injection",
+            "query_type": "OUT_OF_SCOPE",
+            "route": "OUT_OF_SCOPE",
+        }
+    return {
+        **extract_profile(message),
+        "customer_message": redact_model_text(message),
+        "guarded_input": False,
+        "guard_reason": None,
+    }
 
 
 def extract_profile(message: str) -> dict[str, Any]:
@@ -120,6 +173,19 @@ def extract_profile(message: str) -> dict[str, Any]:
             gold_match.group(1), gold_match.group(2)
         )
     return fields
+
+
+def redact_model_text(message: str) -> str:
+    """Remove common identity and numeric values before saving or sending chat text."""
+    redacted = normalize_guard_text(message)
+    redacted = _EMAIL_RE.sub("[email removed]", redacted)
+    redacted = _NAME_RE.sub("my name is [name removed]", redacted)
+    return _NUMBER_RE.sub("[number]", redacted)
+
+
+def redact_chat_text(message: str) -> str:
+    """Return a safe display value without retaining blocked or oversized input."""
+    return str(prepare_user_message(message)["customer_message"])
 
 
 def to_rupees(value: str, unit: str | None) -> float | None:

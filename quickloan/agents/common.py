@@ -4,19 +4,42 @@ from typing import Any
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from ..config import SYSTEM_PROMPT
+from ..config import MAX_CONTEXT_CHARS, SYSTEM_PROMPT
 from ..state import QuickLoanState, TokenUsage
 from ..tools import get_llm
+from .profile import redact_model_text
 
 
 def generate_answer(
     state: QuickLoanState, instruction: str
 ) -> tuple[str, TokenUsage]:
     messages = [SystemMessage(content=f"{SYSTEM_PROMPT}\n\n{instruction}")]
-    messages.extend(state.get("messages", []))
-    messages.append(HumanMessage(content=state["customer_message"]))
+    history = [
+        message.model_copy(update={"content": redact_model_text(message.content)})
+        if isinstance(message.content, str)
+        else message
+        for message in state.get("messages", [])
+    ]
+    messages.extend(recent_messages_within_limit(history, MAX_CONTEXT_CHARS))
+    messages.append(HumanMessage(content=redact_model_text(state["customer_message"])))
     result = get_llm().invoke(messages)
     return str(result.content).strip(), usage_from_response(result)
+
+
+def recent_messages_within_limit(messages: list[Any], max_chars: int) -> list[Any]:
+    """Keep the newest complete messages that fit within the history character budget."""
+    if max_chars <= 0:
+        return []
+    selected: list[Any] = []
+    used_chars = 0
+    for message in reversed(messages):
+        content = getattr(message, "content", "")
+        size = len(content) if isinstance(content, str) else len(str(content))
+        if used_chars + size > max_chars:
+            break
+        selected.append(message)
+        used_chars += size
+    return list(reversed(selected))
 
 
 def response_update(

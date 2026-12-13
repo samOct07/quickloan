@@ -1,6 +1,7 @@
 """Streamlit session, graph interaction, and component rendering."""
 
 import sqlite3
+import time
 from typing import Literal, TypedDict
 from uuid import uuid4
 
@@ -9,8 +10,10 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 
 from .agent import invoke_graph
-from .config import CHECKPOINT_DB
+from .config import CHECKPOINT_DB, REQUESTS_PER_SESSION_PER_MINUTE
 from .graph import AgentGraph, build_graph
+from .limits import consume_request
+from .agents.profile import redact_chat_text
 from .state import initial_state
 
 
@@ -49,6 +52,7 @@ def initialize_session() -> None:
     st.session_state.setdefault("pending_approval", None)
     st.session_state.setdefault("cibil_score", None)
     st.session_state.setdefault("last_rate_result", None)
+    st.session_state.setdefault("request_timestamps", [])
 
 
 def render_header() -> None:
@@ -172,7 +176,22 @@ def resume_approval(decision: Literal["qualify", "escalate"]) -> None:
 
 
 def submit_question(question: str) -> None:
-    st.session_state["chat_messages"].append(ChatMessage(role="user", content=question))
+    allowed, timestamps = consume_request(
+        st.session_state["request_timestamps"],
+        now=time.monotonic(),
+        limit=REQUESTS_PER_SESSION_PER_MINUTE,
+    )
+    st.session_state["request_timestamps"] = timestamps
+    if not allowed:
+        st.error(
+            "You have reached the request limit for this session. "
+            "Wait a minute before trying again."
+        )
+        return
+
+    st.session_state["chat_messages"].append(
+        ChatMessage(role="user", content=redact_chat_text(question))
+    )
     config = {"configurable": {"thread_id": st.session_state["thread_id"]}}
     # Only the first call needs a fully initialized state. Later turns rely on
     # the checkpointer to restore the thread and submit a partial update.
@@ -183,10 +202,10 @@ def submit_question(question: str) -> None:
     )
     result = invoke_graph(get_app(), payload, config)
 
-    if result.get("guard_reason") == "pii":
-        st.session_state["chat_messages"][-1] = ChatMessage(
-            role="user", content="[Sensitive identifier removed]"
-        )
+    st.session_state["chat_messages"][-1] = ChatMessage(
+        role="user",
+        content=result.get("customer_message", redact_chat_text(question)),
+    )
     st.session_state["graph_started"] = True
     st.session_state["latest_result"] = result
     st.session_state["last_interaction"] = result

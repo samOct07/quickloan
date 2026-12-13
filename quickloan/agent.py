@@ -12,6 +12,7 @@ from langgraph.types import Command
 from .config import CHECKPOINT_DB, DATA_DIR
 from .graph import AgentGraph, build_graph
 from .observability import estimate_cost_usd, trace_interaction
+from .agents.profile import prepare_user_message
 from .state import QuickLoanState, initial_state
 
 
@@ -25,6 +26,15 @@ def invoke_graph(
     config: RunnableConfig,
 ) -> dict[str, Any]:
     """Invoke the graph and emit a redacted LangSmith trace when configured."""
+    if (
+        isinstance(payload, dict)
+        and isinstance(payload.get("customer_message"), str)
+        and not (payload.get("guarded_input") and payload.get("guard_reason"))
+    ):
+        payload = {
+            **payload,
+            **prepare_user_message(payload["customer_message"]),
+        }
     started_at = time.perf_counter()
     result = app.invoke(payload, config=config)
     latency_ms = (time.perf_counter() - started_at) * 1000

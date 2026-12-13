@@ -37,6 +37,10 @@ VECTORSTORE_DIR = _configured_path(
 MODEL_NAME = os.getenv("QUICKLOAN_GROQ_MODEL", "openai/gpt-oss-120b")
 TEMPERATURE = 0.2
 MAX_TOKENS = 400
+MAX_CONTEXT_CHARS = int(os.getenv("QUICKLOAN_MAX_CONTEXT_CHARS", "8000"))
+REQUESTS_PER_SESSION_PER_MINUTE = int(
+    os.getenv("QUICKLOAN_REQUESTS_PER_SESSION_PER_MINUTE", "10")
+)
 LANGSMITH_PROJECT = os.getenv("LANGSMITH_PROJECT", "batch1-quickloan")
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
@@ -44,6 +48,12 @@ PROMPT_VERSION = os.getenv("QUICKLOAN_PROMPT_VERSION", "v2").lower()
 LLAMAGUARD_MODEL = "meta-llama/llama-prompt-guard-2-86m"
 LLAMAGUARD_MAX_TOKENS = 30
 LLAMAGUARD_THRESHOLD = 0.5
+if MAX_CONTEXT_CHARS < 1:
+    raise ValueError("QUICKLOAN_MAX_CONTEXT_CHARS must be a positive integer.")
+if REQUESTS_PER_SESSION_PER_MINUTE < 1:
+    raise ValueError(
+        "QUICKLOAN_REQUESTS_PER_SESSION_PER_MINUTE must be a positive integer."
+    )
 
 _SYSTEM_PROMPT_BODY = """You are QuickLoan, the loan pre-qualification assistant at FastFinance India.
 Help applicants with personal, home, business, and gold loan questions. Be clear,

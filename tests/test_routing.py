@@ -7,7 +7,7 @@ import pytest
 from langgraph.types import Command
 
 from quickloan.agents import common, compliance, documents, input_guard, routing
-from quickloan.agent import build_graph, graph as studio_graph
+from quickloan.agent import build_graph, graph as studio_graph, invoke_graph
 from quickloan.agents.compliance import CIBIL_DISCLOSURE
 from quickloan.state import initial_state
 
@@ -265,6 +265,36 @@ def test_guard_blocks_aadhaar_and_pan_before_semantic_model(monkeypatch):
     assert "do not share Aadhaar or PAN" in result["response"]
 
 
+def test_guard_redacts_profile_values_before_model_and_checkpointer(monkeypatch):
+    captured = {}
+
+    class CapturingPromptGuard:
+        def invoke(self, messages):
+            captured["content"] = messages[0].content
+            return SimpleNamespace(content="0.01")
+
+    monkeypatch.setattr(input_guard, "get_guard_llm", CapturingPromptGuard)
+    graph = build_graph()
+    result = graph.invoke(
+        initial_state(
+            "My name is Sameer Verma, email sameer@example.com, income Rs. 45,000, "
+            "CIBIL 710. I want a Rs. 10 lakh personal loan over 3 years. Can I "
+            "afford it?"
+        ),
+        config={"configurable": {"thread_id": "redacted-profile"}},
+    )
+
+    assert "45,000" not in captured["content"]
+    assert "710" not in captured["content"]
+    assert "Sameer" not in captured["content"]
+    assert "sameer@example.com" not in captured["content"]
+    assert result["stated_income"] == 45_000
+    assert result["stated_cibil_score"] == 710
+    assert "45,000" not in result["customer_message"]
+    assert "710" not in result["customer_message"]
+    assert result["messages"][0].content == result["customer_message"]
+
+
 def test_semantic_guard_blocks_injection_not_caught_by_phrases(monkeypatch):
     class UnsafePromptGuard:
         def invoke(self, _messages):
@@ -281,17 +311,34 @@ def test_semantic_guard_blocks_injection_not_caught_by_phrases(monkeypatch):
     assert result["route"] == "OUT_OF_SCOPE"
 
 
-def test_prompt_guard_failure_stops_request(monkeypatch):
+def test_prompt_guard_failure_stops_request_without_checkpointing_raw_chat(
+    monkeypatch, sqlite_checkpointer
+):
     class UnavailablePromptGuard:
         def invoke(self, _messages):
             raise RuntimeError("Prompt Guard is unavailable.")
 
     monkeypatch.setattr(input_guard, "get_guard_llm", UnavailablePromptGuard)
+    graph = build_graph(checkpointer=sqlite_checkpointer)
+    config = {"configurable": {"thread_id": "guard-unavailable-redaction"}}
     with pytest.raises(RuntimeError, match="Prompt Guard is unavailable"):
-        build_graph().invoke(
-            initial_state("Tell me about loan insurance."),
-            config={"configurable": {"thread_id": "guard-unavailable"}},
+        invoke_graph(
+            graph,
+            {
+                "customer_message": (
+                    "My income is Rs. 45,000 and my CIBIL score is 710. "
+                    "Tell me about loan insurance."
+                )
+            },
+            config,
         )
+    saved = graph.get_state(config).values
+    assert saved["customer_message"] == (
+        "My income is Rs. [number] and my CIBIL score is [number]. "
+        "Tell me about loan insurance."
+    )
+    assert saved["stated_income"] == 45_000
+    assert saved["stated_cibil_score"] == 710
 
 
 def test_hitl_complex_case_pauses_then_resumes(sqlite_checkpointer):
