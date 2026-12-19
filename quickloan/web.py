@@ -117,7 +117,7 @@ def latest_session_status(
         return "Out of scope"
     if interaction.get("compliance_status") == "rewritten":
         return "Safety response adjusted"
-    if interaction.get("interrupt_payload"):
+    if interaction.get("interrupt_payload") is not None:
         return "Review action recorded (demo)"
     return "Handled"
 
