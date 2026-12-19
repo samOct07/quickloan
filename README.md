@@ -45,7 +45,8 @@ If you are new to the code, read these in order:
   replaces the Chroma collection.
 - Streamlit provides chat, a date-filtered history tab for the current browser
   session, masked CIBIL status, last rate result, token and latency metrics, an
-  estimated provider cost, and session clearing.
+  estimated provider cost, session question/message counts, safety and
+  out-of-scope counts, human-review cases, and session clearing.
 - LangSmith tracing is optional and redacts applicant text and financial
   values. Baseline evaluation, prompt versions, Docker, and Render Blueprint
   configuration are included.

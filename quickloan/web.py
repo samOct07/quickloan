@@ -32,11 +32,27 @@ class ReviewPayload(TypedDict):
     escalation_reason: str
 
 
+class SessionEvent(TypedDict):
+    guarded_input: bool
+    compliance_status: str
+    route: str
+    review_requested: bool
+
+
 SUGGESTED_QUESTIONS = (
-    "Am I eligible for a personal loan?",
-    "What documents do I need for a personal loan?",
-    "What interest rate applies to a personal loan?",
-    "Calculate EMI for Rs. 5 lakh at 12% annual interest for 36 months.",
+    ("Am I eligible for a loan?", "Am I eligible for a personal loan?"),
+    (
+        "What documents do I need?",
+        "What documents do I need for a personal loan?",
+    ),
+    (
+        "What interest rate could I get?",
+        "What interest rate applies to a personal loan?",
+    ),
+    (
+        "What would my EMI be?",
+        "Calculate EMI for Rs. 5 lakh at 12% annual interest for 36 months.",
+    ),
 )
 
 
@@ -63,6 +79,7 @@ def initialize_session() -> None:
     st.session_state.setdefault("cibil_score", None)
     st.session_state.setdefault("last_rate_result", None)
     st.session_state.setdefault("request_timestamps", [])
+    st.session_state.setdefault("session_events", [])
 
 
 def render_header() -> None:
@@ -73,10 +90,66 @@ def render_header() -> None:
     )
 
 
+def latest_session_status(
+    interaction: dict[str, object] | None, review_pending: bool
+) -> str:
+    if review_pending:
+        return "Human review pending"
+    if interaction is None:
+        return "No questions yet"
+    if interaction.get("guarded_input") is True:
+        reason = interaction.get("guard_reason")
+        reason_labels = {
+            "pii": "sensitive information",
+            "injection": "prompt injection",
+            "llamaguard": "safety filter",
+            "oversized": "oversized input",
+        }
+        label = reason_labels.get(reason, "safety check") if isinstance(reason, str) else "safety check"
+        return f"Blocked / flagged ({label})"
+    if interaction.get("compliance_status") == "blocked":
+        return "Response blocked by compliance check"
+    if interaction.get("route") == "OUT_OF_SCOPE":
+        return "Out of scope"
+    if interaction.get("compliance_status") == "rewritten":
+        return "Safety response adjusted"
+    return "Handled"
+
+
+def session_event_counts(events: list[SessionEvent]) -> dict[str, int]:
+    return {
+        "blocked_or_flagged": sum(
+            event["guarded_input"] or event["compliance_status"] == "blocked"
+            for event in events
+        ),
+        "out_of_scope": sum(
+            event["route"] == "OUT_OF_SCOPE" and not event["guarded_input"]
+            for event in events
+        ),
+        "human_review": sum(event["review_requested"] for event in events),
+    }
+
+
 def render_sidebar() -> None:
     with st.sidebar:
         st.subheader("Current session")
         st.text(f"Session ID: {st.session_state['thread_id']}")
+        messages: list[ChatMessage] = st.session_state["chat_messages"]
+        events: list[SessionEvent] = st.session_state["session_events"]
+        event_counts = session_event_counts(events)
+        question_count = sum(message["role"] == "user" for message in messages)
+        st.text(f"Questions asked: {question_count}")
+        st.text(f"Messages stored: {len(messages)}")
+        st.text(f"Blocked / flagged: {event_counts['blocked_or_flagged']}")
+        st.text(f"Out-of-scope requests: {event_counts['out_of_scope']}")
+        st.text(f"Human-review cases: {event_counts['human_review']}")
+        interaction = st.session_state.get("last_interaction")
+        st.caption(
+            "Latest status: "
+            + latest_session_status(
+                interaction, st.session_state["pending_approval"] is not None
+            )
+        )
         score = st.session_state["cibil_score"]
         masked_score = f"***{str(score)[-3:]}" if score is not None else "Not provided"
         st.text(f"CIBIL score: {masked_score}")
@@ -93,7 +166,6 @@ def render_sidebar() -> None:
         else:
             st.write("No rate lookup in this session.")
 
-        interaction = st.session_state.get("last_interaction")
         if interaction:
             usage = interaction.get("token_usage", {})
             st.text("Last interaction")
@@ -128,6 +200,7 @@ def render_sidebar() -> None:
                 "last_interaction",
                 "latest_result",
                 "chat_history_date_range",
+                "session_events",
             ):
                 st.session_state.pop(key, None)
             st.rerun()
@@ -146,10 +219,10 @@ def render_suggested_questions() -> str | None:
 
     st.caption("Popular questions")
     columns = st.columns(2)
-    for index, question in enumerate(SUGGESTED_QUESTIONS):
+    for index, (label, question) in enumerate(SUGGESTED_QUESTIONS):
         with columns[index % len(columns)]:
             if st.button(
-                question,
+                label,
                 key=f"suggested_question_{index}",
                 use_container_width=True,
             ):
@@ -372,6 +445,14 @@ def submit_question(question: str) -> None:
     st.session_state["cibil_score"] = result.get("stated_cibil_score")
     st.session_state["last_rate_result"] = result.get("last_rate_result")
     interrupts = result.get("__interrupt__", ())
+    st.session_state["session_events"].append(
+        SessionEvent(
+            guarded_input=bool(result.get("guarded_input")),
+            compliance_status=str(result.get("compliance_status") or ""),
+            route=str(result.get("route") or ""),
+            review_requested=bool(interrupts),
+        )
+    )
     if interrupts:
         st.session_state["pending_approval"] = interrupts[0].value
         st.rerun()
