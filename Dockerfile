@@ -5,7 +5,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1
 
 WORKDIR /app
-COPY requirements-render.txt ./
+COPY requirements.txt requirements-render.txt ./
 RUN python -m pip install --upgrade pip && \
     python -m pip install -r requirements-render.txt
 

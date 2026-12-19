@@ -2,6 +2,7 @@
 
 import sqlite3
 import time
+from datetime import date, datetime, timezone
 from typing import Literal, TypedDict
 from uuid import uuid4
 
@@ -20,6 +21,7 @@ from .state import initial_state
 class ChatMessage(TypedDict):
     role: Literal["user", "assistant"]
     content: str
+    created_at: datetime
 
 
 class ReviewPayload(TypedDict):
@@ -117,6 +119,7 @@ def render_sidebar() -> None:
                 "last_rate_result",
                 "last_interaction",
                 "latest_result",
+                "chat_history_date_range",
             ):
                 st.session_state.pop(key, None)
             st.rerun()
@@ -125,6 +128,49 @@ def render_sidebar() -> None:
 def render_chat_history() -> None:
     for message in st.session_state["chat_messages"]:
         with st.chat_message(message["role"]):
+            st.markdown(message["content"])
+
+
+def filter_chat_messages_by_date(
+    messages: list[ChatMessage], start_date: date, end_date: date
+) -> list[ChatMessage]:
+    """Return messages sent within the inclusive local-date range."""
+    return [
+        message
+        for message in messages
+        if start_date <= message["created_at"].astimezone().date() <= end_date
+    ]
+
+
+def render_history_tab() -> None:
+    messages: list[ChatMessage] = st.session_state["chat_messages"]
+    if not messages:
+        st.info("Your chat history will appear here after you start a conversation.")
+        return
+
+    local_dates = [message["created_at"].astimezone().date() for message in messages]
+    date_range = st.date_input(
+        "Filter by date",
+        value=(min(local_dates), max(local_dates)),
+        min_value=min(local_dates),
+        max_value=max(local_dates),
+        key="chat_history_date_range",
+    )
+    if not isinstance(date_range, tuple) or len(date_range) != 2:
+        st.caption("Select a start and end date to view messages.")
+        return
+
+    filtered_messages = filter_chat_messages_by_date(
+        messages, date_range[0], date_range[1]
+    )
+    st.caption(f"{len(filtered_messages)} message(s)")
+    if not filtered_messages:
+        st.info("No messages found for this date range.")
+        return
+
+    for message in filtered_messages:
+        with st.chat_message(message["role"]):
+            st.caption(message["created_at"].astimezone().strftime("%Y-%m-%d %H:%M"))
             st.markdown(message["content"])
 
 
@@ -170,7 +216,11 @@ def resume_approval(decision: Literal["qualify", "escalate"]) -> None:
     st.session_state["last_rate_result"] = result.get("last_rate_result")
     st.session_state["last_interaction"] = result
     st.session_state["chat_messages"].append(
-        ChatMessage(role="assistant", content=result["response"])
+        ChatMessage(
+            role="assistant",
+            content=result["response"],
+            created_at=datetime.now(timezone.utc),
+        )
     )
     st.rerun()
 
@@ -189,8 +239,13 @@ def submit_question(question: str) -> None:
         )
         return
 
+    user_message_time = datetime.now(timezone.utc)
     st.session_state["chat_messages"].append(
-        ChatMessage(role="user", content=redact_chat_text(question))
+        ChatMessage(
+            role="user",
+            content=redact_chat_text(question),
+            created_at=user_message_time,
+        )
     )
     config = {"configurable": {"thread_id": st.session_state["thread_id"]}}
     # Only the first call needs a fully initialized state. Later turns rely on
@@ -205,6 +260,7 @@ def submit_question(question: str) -> None:
     st.session_state["chat_messages"][-1] = ChatMessage(
         role="user",
         content=result.get("customer_message", redact_chat_text(question)),
+        created_at=user_message_time,
     )
     st.session_state["graph_started"] = True
     st.session_state["latest_result"] = result
@@ -216,6 +272,10 @@ def submit_question(question: str) -> None:
         st.session_state["pending_approval"] = interrupts[0].value
         st.rerun()
     st.session_state["chat_messages"].append(
-        ChatMessage(role="assistant", content=result["response"])
+        ChatMessage(
+            role="assistant",
+            content=result["response"],
+            created_at=datetime.now(timezone.utc),
+        )
     )
     st.rerun()

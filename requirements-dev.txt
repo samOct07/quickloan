@@ -1,0 +1,25 @@
+# Full course, evaluation, and test dependencies.
+-r requirements.txt
+
+# LangGraph Studio and full LangChain stack
+langgraph-cli[inmem]<2.0
+langgraph-api>=0.11.0,<1.0
+langchain>=0.3.0,<2.0
+langchain-chroma>=0.1.4,<2.0
+langchain-huggingface>=0.0.3,<2.0
+sentence-transformers>=2.7.0,<4.0; python_version < "3.12" or sys_platform != "darwin" or platform_machine != "x86_64"
+
+# Evaluation, API, and compliance exercises
+openai>=1.0.0,<2.0
+langchain-openai>=0.1.0,<2.0
+fastapi>=0.115.0,<1.0
+uvicorn[standard]>=0.30.0,<1.0
+langchain-community>=0.4.0,<1.0
+pydantic-settings>=2.0.0,<3.0
+slowapi>=0.1.9,<1.0
+
+# Development and testing
+pytest>=8.0.0,<9.0
+pytest-mock>=3.12.0,<4.0
+pytest-asyncio>=0.23.0,<1.0
+httpx>=0.27.0,<1.0

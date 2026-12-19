@@ -43,8 +43,9 @@ If you are new to the code, read these in order:
 - RAG ingestion requires the approved source hashes in
   [`data/documents/manifest.json`](data/documents/manifest.json) before it
   replaces the Chroma collection.
-- Streamlit provides chat, masked CIBIL status, last rate result, token and
-  latency metrics, an estimated provider cost, and session clearing.
+- Streamlit provides chat, a date-filtered history tab for the current browser
+  session, masked CIBIL status, last rate result, token and latency metrics, an
+  estimated provider cost, and session clearing.
 - LangSmith tracing is optional and redacts applicant text and financial
   values. Baseline evaluation, prompt versions, Docker, and Render Blueprint
   configuration are included.
@@ -75,7 +76,9 @@ safeguards, and delivery phases.
 - Git (optional, if you are not already working from a clone)
 
 The code uses Python 3.11+ features such as `TypedDict` and union type syntax.
-The installed packages are listed in [`requirements.txt`](requirements.txt).
+The app's runtime packages are listed in [`requirements.txt`](requirements.txt).
+Install [`requirements-dev.txt`](requirements-dev.txt) for the full course,
+evaluation, and test dependencies.
 The defaults cap recent model history at 8,000 characters and Streamlit requests
 at 10 per session per minute. These in-process limits are for the demo only;
 there is no hard provider-spend cap.
@@ -112,10 +115,10 @@ py -3.12 -m venv .venv312
 
 ```bash
 python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt
 ```
 
-The requirements file includes the complete application stack. On Intel Macs,
+The development requirements include the complete course stack. On Intel Macs,
 the document index uses CPU ONNX embeddings; PyTorch-based
 `sentence-transformers` is skipped because compatible wheels are unavailable
 for this setup.
@@ -185,6 +188,34 @@ SQLite, checkpoint, and Chroma files between container runs. Stop with
 `Ctrl+C`; `--rm` removes the stopped container but not its named volume. Do not
 share your `.env` file or put secrets in the image.
 
+## Deploy to Streamlit Community Cloud
+
+The repository root contains the Streamlit entry point (`app.py`) and a
+runtime-only [`requirements.txt`](requirements.txt). On first startup, the app
+creates its fictional SQLite seed data and document index automatically.
+
+1. Push the repository to GitHub and choose **Deploy an app** in
+   [Streamlit Community Cloud](https://share.streamlit.io/).
+2. Select this repository, the branch to deploy, and `app.py` as the main file.
+3. In the app's **Advanced settings**, choose Python 3.12.
+4. Add these values in the app's **Secrets** settings:
+
+   ```toml
+   GROQ_API_KEY = "your_groq_api_key"
+   QUICKLOAN_USE_MCP = "false"
+   QUICKLOAN_REDACTED_TRACING = "false"
+   ```
+
+   `GROQ_API_KEY` is required. The MCP setting uses the app's direct local data
+   tools, avoiding a separate MCP process on Community Cloud. Add
+   `LANGSMITH_API_KEY` only if you intend to use redacted tracing.
+
+Community Cloud's local filesystem is ephemeral; generated data and graph
+checkpoints can be lost when the app restarts. Chat history is held in the
+current browser session. Use persistent external storage and authentication
+before using this demo for real customer data. Deployment still requires your
+GitHub, Streamlit, and Groq accounts; this repository cannot publish it for you.
+
 ## Run the tests
 
 From the project root, with dependencies installed:
@@ -195,7 +226,7 @@ python -m pytest
 
 Tests replace model calls with small fakes and use temporary in-memory or
 temporary-directory databases. They do not require a real API key or modify the
-checked-in project data.
+checked-in project data. Install `requirements-dev.txt` first.
 
 ## Open the graph in LangGraph Studio
 
@@ -259,11 +290,12 @@ To deploy:
 5. Wait for the Docker build and health check at `/_stcore/health` to pass.
    Render then provides the public service URL.
 
-The local `Dockerfile` uses the smaller production dependency set in
+The local `Dockerfile` uses the production dependencies in
+[`requirements.txt`](requirements.txt) through
 [`requirements-render.txt`](requirements-render.txt); it can be checked with
 `docker build -t quickloan .` and run with
 `docker run --env-file .env -p 127.0.0.1:8501:8501 quickloan`. The full course and
-evaluation dependency set remains in [`requirements.txt`](requirements.txt).
+evaluation dependency set is in [`requirements-dev.txt`](requirements-dev.txt).
 Do not put real keys in a Docker image or source file. Deployment requires
 your Render account and provider credentials; the repository configuration
 alone cannot publish the service.
@@ -313,7 +345,8 @@ quickloan/
     wealthdesk-prd.md         Reference PRD for shared course patterns
     ai-glossary.md            Course terminology
   .env.example               Safe template for local configuration
-  requirements.txt            Complete runtime and evaluation dependencies
+  requirements.txt            Runtime dependencies for deployment
+  requirements-dev.txt        Full course, evaluation, and test dependencies
   langgraph.json              LangGraph Studio graph configuration
 ```
 
