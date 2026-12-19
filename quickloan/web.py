@@ -32,6 +32,14 @@ class ReviewPayload(TypedDict):
     escalation_reason: str
 
 
+SUGGESTED_QUESTIONS = (
+    "Am I eligible for a personal loan?",
+    "What documents do I need for a personal loan?",
+    "What interest rate applies to a personal loan?",
+    "Calculate EMI for Rs. 5 lakh at 12% annual interest for 36 months.",
+)
+
+
 @st.cache_resource
 def get_app() -> AgentGraph:
     """Create one graph/checkpointer shared by this Streamlit server process.
@@ -129,6 +137,24 @@ def render_chat_history() -> None:
     for message in st.session_state["chat_messages"]:
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
+
+
+def render_suggested_questions() -> str | None:
+    """Render starter prompts for a new conversation and return a selected one."""
+    if st.session_state["chat_messages"] or st.session_state["pending_approval"]:
+        return None
+
+    st.caption("Popular questions")
+    columns = st.columns(2)
+    for index, question in enumerate(SUGGESTED_QUESTIONS):
+        with columns[index % len(columns)]:
+            if st.button(
+                question,
+                key=f"suggested_question_{index}",
+                use_container_width=True,
+            ):
+                return question
+    return None
 
 
 def filter_chat_messages_by_date(

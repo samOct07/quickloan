@@ -23,6 +23,7 @@ from quickloan.web import (
     render_history_tab,
     render_header,
     render_sidebar,
+    render_suggested_questions,
     submit_question,
 )
 
@@ -42,6 +43,10 @@ chat_tab, history_tab = st.tabs(["Chat", "History"])
 with chat_tab:
     render_chat_history()
     render_approval_card()
+
+    suggested_question = render_suggested_questions()
+    if suggested_question:
+        submit_question(suggested_question)
 
     question = st.chat_input(
         "Ask about loans, eligibility, documents, rates, or EMI...",
