@@ -7,7 +7,7 @@ import streamlit as st
 st.set_page_config(page_title="QuickLoan", page_icon="💳")
 
 try:
-    streamlit_secrets = st.secrets
+    streamlit_secrets = dict(st.secrets)
 except FileNotFoundError:
     streamlit_secrets = {}
 

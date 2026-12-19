@@ -140,6 +140,36 @@ def test_rate_query_uses_database_and_adds_once_only_cibil_disclosure():
     assert second["cibil_consent_given"] is True
 
 
+def test_multi_turn_emi_parses_currency_prefixed_amount():
+    app = build_graph()
+    config = {"configurable": {"thread_id": "multi-turn-emi"}}
+    invoke_graph(
+        app,
+        initial_state(
+            "What rate does the training database list for a personal loan at CIBIL 755?"
+        ),
+        config,
+    )
+
+    result = invoke_graph(
+        app,
+        {
+            "customer_message": (
+                "Calculate the EMI for Rs 100,000 at 12% annual interest "
+                "over 12 months."
+            )
+        },
+        config,
+    )
+
+    assert result["route"] == "SIMPLE-EMI"
+    assert result["loan_amount_requested"] == 100_000
+    assert result["annual_rate_pct"] == 12
+    assert result["tenure_months"] == 12
+    assert "calculate_emi" in result["tool_calls"]
+    assert "Estimated monthly EMI: Rs. 8,884.88" in result["response"]
+
+
 def test_combined_prequalification_calls_tools_in_order():
     result = build_graph().invoke(
         initial_state(

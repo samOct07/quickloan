@@ -135,7 +135,7 @@ def extract_profile(message: str) -> dict[str, Any]:
             continue
         if any(term in before[-24:] for term in ("gold value", "appraised gold")):
             continue
-        has_currency = any(token in before[-8:] for token in ("rs", "inr", "₹"))
+        has_currency = match.group(0).lower().startswith(("rs", "inr", "₹"))
         if has_currency or unit or "loan" in context or "borrow" in context:
             amount = to_rupees(match.group(1), unit or None)
             if amount is not None:
