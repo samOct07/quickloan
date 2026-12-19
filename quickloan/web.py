@@ -40,18 +40,22 @@ class SessionEvent(TypedDict):
 
 
 SUGGESTED_QUESTIONS = (
-    ("Am I eligible for a loan?", "Am I eligible for a personal loan?"),
+    (
+        "Can I afford this loan?",
+        "I earn Rs. 45,000 and my CIBIL is 710. I want a Rs. 10 lakh "
+        "personal loan over 3 years. Can I afford it?",
+    ),
     (
         "What documents do I need?",
         "What documents do I need for a personal loan?",
     ),
     (
-        "What interest rate could I get?",
-        "What interest rate applies to a personal loan?",
+        "What rate at CIBIL 755?",
+        "My CIBIL is 755. What personal loan rate would I get?",
     ),
     (
-        "What would my EMI be?",
-        "Calculate EMI for Rs. 5 lakh at 12% annual interest for 36 months.",
+        "What is EMI for Rs. 1 lakh?",
+        "Calculate the EMI for Rs. 100,000 at 12% annual interest over 12 months.",
     ),
 )
 
@@ -223,7 +227,7 @@ def render_suggested_questions() -> str | None:
     if st.session_state["chat_messages"] or st.session_state["pending_approval"]:
         return None
 
-    st.caption("Popular questions")
+    st.caption("Popular questions · sample values are fictional")
     columns = st.columns(2)
     for index, (label, question) in enumerate(SUGGESTED_QUESTIONS):
         with columns[index % len(columns)]:

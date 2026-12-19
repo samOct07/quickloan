@@ -43,10 +43,11 @@ If you are new to the code, read these in order:
 - RAG ingestion requires the approved source hashes in
   [`data/documents/manifest.json`](data/documents/manifest.json) before it
   replaces the Chroma collection.
-- Streamlit provides chat, a date-filtered history tab for the current browser
-  session, masked CIBIL status, last rate result, token and latency metrics, an
-  estimated provider cost, session question/message counts, safety and
-  out-of-scope counts, human-review cases, and session clearing.
+- Streamlit provides chat with complete sample prompts, a date-filtered history
+  tab for the current browser session, masked CIBIL status, last rate result,
+  token and latency metrics, estimated provider cost, session question/message
+  counts, safety and out-of-scope counts, human-review cases, and session
+  clearing.
 - LangSmith tracing is optional and redacts applicant text and financial
   values. Baseline evaluation, prompt versions, Docker, and Render Blueprint
   configuration are included.

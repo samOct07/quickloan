@@ -4,7 +4,10 @@ from datetime import date, datetime, timezone
 
 from streamlit.testing.v1 import AppTest
 
+from quickloan.agents.policy import deterministic_route
+from quickloan.state import initial_state
 from quickloan.web import (
+    SUGGESTED_QUESTIONS,
     filter_chat_messages_by_date,
     history_day_label,
     latest_session_status,
@@ -41,6 +44,26 @@ def test_suggested_questions_hide_after_conversation_starts():
     app.run()
 
     assert not app.button
+
+
+def test_suggested_prompts_include_details_for_supported_routes():
+    prompts = [question for _, question in SUGGESTED_QUESTIONS]
+    states = [initial_state(question) for question in prompts]
+
+    routes = [
+        deterministic_route(question, state)[0]
+        for question, state in zip(prompts, states, strict=True)
+    ]
+
+    assert routes == ["SIMPLE-RATE", "SIMPLE-DOC", "SIMPLE-RATE", "SIMPLE-EMI"]
+    assert states[0]["stated_income"] == 45_000
+    assert states[0]["stated_cibil_score"] == 710
+    assert states[0]["loan_amount_requested"] == 1_000_000
+    assert states[0]["tenure_months"] == 36
+    assert states[2]["stated_cibil_score"] == 755
+    assert states[3]["loan_amount_requested"] == 100_000
+    assert states[3]["annual_rate_pct"] == 12
+    assert states[3]["tenure_months"] == 12
 
 
 def test_latest_session_status_reports_safety_and_review_state():
