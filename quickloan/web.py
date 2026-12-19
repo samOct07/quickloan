@@ -156,77 +156,100 @@ def history_day_label(day: date, today: date) -> str:
 
 
 def render_history_tab() -> None:
-    messages: list[ChatMessage] = st.session_state["chat_messages"]
-    st.markdown(
-        """
-        <style>
-        .stApp [data-testid="stAppViewContainer"] {
-            background-image:
-                radial-gradient(circle at 8% 8%, rgba(99, 102, 241, 0.09), transparent 32%),
-                radial-gradient(circle at 92% 18%, rgba(14, 165, 233, 0.08), transparent 28%);
-            background-attachment: fixed;
-        }
-        .stApp [data-testid="stChatMessage"] {
-            background: rgba(255, 255, 255, 0.32);
-            background: color-mix(
-                in srgb, var(--secondary-background-color) 72%, transparent
-            );
-            border: 1px solid rgba(255, 255, 255, 0.48);
-            border-color: color-mix(in srgb, var(--text-color) 12%, transparent);
-            border-radius: 20px;
-            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
-            -webkit-backdrop-filter: blur(18px) saturate(155%);
-            backdrop-filter: blur(18px) saturate(155%);
-        }
-        .stApp [data-testid="stDateInput"] input {
-            border-radius: 14px;
-        }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
-    st.subheader("Conversation history")
-    st.caption("Current session only | Browse messages by date | Times shown in UTC")
-    if not messages:
-        st.info("Your chat history will appear here after you start a conversation.")
-        return
+    with st.container(key="history_view"):
+        messages: list[ChatMessage] = st.session_state["chat_messages"]
+        st.markdown(
+            """
+            <style>
+            .stApp .st-key-history_view {
+                padding: clamp(1rem, 3vw, 2rem);
+                border: 1px solid color-mix(
+                    in srgb, var(--text-color, #20202a) 12%, transparent
+                );
+                border-radius: 28px;
+                background:
+                    radial-gradient(circle at 8% 8%, rgba(99, 102, 241, 0.16), transparent 32%),
+                    radial-gradient(circle at 92% 18%, rgba(14, 165, 233, 0.14), transparent 28%),
+                    color-mix(
+                        in srgb, var(--secondary-background-color, #f8fafc) 66%, transparent
+                    );
+                box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+                -webkit-backdrop-filter: blur(20px) saturate(155%);
+                backdrop-filter: blur(20px) saturate(155%);
+            }
+            .stApp .st-key-history_view [data-testid="stChatMessage"] {
+                border: 1px solid color-mix(
+                    in srgb, var(--text-color, #20202a) 12%, transparent
+                );
+                border-radius: 20px;
+                background: color-mix(
+                    in srgb, var(--secondary-background-color, #f8fafc) 58%, transparent
+                );
+                box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+                -webkit-backdrop-filter: blur(18px) saturate(155%);
+                backdrop-filter: blur(18px) saturate(155%);
+            }
+            .stApp .st-key-history_view [data-testid="stAlert"] {
+                border: 1px solid color-mix(
+                    in srgb, var(--text-color, #20202a) 10%, transparent
+                );
+                border-radius: 18px;
+                background: color-mix(
+                    in srgb, var(--secondary-background-color, #f8fafc) 48%, transparent
+                );
+                -webkit-backdrop-filter: blur(16px);
+                backdrop-filter: blur(16px);
+            }
+            .stApp .st-key-history_view [data-testid="stDateInput"] input {
+                border-radius: 14px;
+            }
+            </style>
+            """,
+            unsafe_allow_html=True,
+        )
+        st.subheader("Conversation history")
+        st.caption("Current session only | Browse messages by date | Times shown in UTC")
+        if not messages:
+            st.info("Your chat history will appear here after you start a conversation.")
+            return
 
-    message_dates = [
-        message["created_at"].astimezone(timezone.utc).date() for message in messages
-    ]
-    date_range = st.date_input(
-        "Date range",
-        value=(min(message_dates), max(message_dates)),
-        min_value=min(message_dates),
-        max_value=max(message_dates),
-        key="chat_history_date_range",
-    )
-    if not isinstance(date_range, tuple) or len(date_range) != 2:
-        st.caption("Select a start and end date to view messages.")
-        return
+        message_dates = [
+            message["created_at"].astimezone(timezone.utc).date()
+            for message in messages
+        ]
+        date_range = st.date_input(
+            "Date range",
+            value=(min(message_dates), max(message_dates)),
+            min_value=min(message_dates),
+            max_value=max(message_dates),
+            key="chat_history_date_range",
+        )
+        if not isinstance(date_range, tuple) or len(date_range) != 2:
+            st.caption("Select a start and end date to view messages.")
+            return
 
-    filtered_messages = filter_chat_messages_by_date(
-        messages, date_range[0], date_range[1]
-    )
-    st.caption(f"Showing {len(filtered_messages)} of {len(messages)} messages")
-    if not filtered_messages:
-        st.info("No messages found for this date range.")
-        return
+        filtered_messages = filter_chat_messages_by_date(
+            messages, date_range[0], date_range[1]
+        )
+        st.caption(f"Showing {len(filtered_messages)} of {len(messages)} messages")
+        if not filtered_messages:
+            st.info("No messages found for this date range.")
+            return
 
-    today = datetime.now(timezone.utc).date()
-    current_day: date | None = None
-    for message in sorted(filtered_messages, key=lambda item: item["created_at"]):
-        sent_at = message["created_at"].astimezone(timezone.utc)
-        message_day = sent_at.date()
-        if message_day != current_day:
-            if current_day is not None:
-                st.divider()
-            st.markdown(f"#### {history_day_label(message_day, today)}")
-            current_day = message_day
-        with st.chat_message(message["role"]):
-            speaker = "You" if message["role"] == "user" else "QuickLoan"
-            st.caption(f"{speaker} | {sent_at.strftime('%I:%M %p')} UTC")
-            st.markdown(message["content"])
+        today = datetime.now(timezone.utc).date()
+        current_day: date | None = None
+        for message in sorted(filtered_messages, key=lambda item: item["created_at"]):
+            sent_at = message["created_at"].astimezone(timezone.utc)
+            message_day = sent_at.date()
+            if message_day != current_day:
+                if current_day is not None:
+                    st.divider()
+                st.markdown(f"#### {history_day_label(message_day, today)}")
+                current_day = message_day
+            with st.chat_message(message["role"]):
+                speaker = "You" if message["role"] == "user" else "QuickLoan"
+                st.caption(f"{speaker} | {sent_at.strftime('%I:%M %p')} UTC")
+                st.markdown(message["content"])
 
 
 def render_approval_card() -> None:
