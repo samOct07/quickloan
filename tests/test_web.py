@@ -49,6 +49,9 @@ def test_latest_session_status_reports_safety_and_review_state():
     ) == "Blocked / flagged (prompt injection)"
     assert latest_session_status({"route": "OUT_OF_SCOPE"}, False) == "Out of scope"
     assert latest_session_status({"guarded_input": True}, True) == "Human review pending"
+    assert latest_session_status(
+        {"interrupt_payload": {}}, False
+    ) == "Review action recorded (demo)"
 
 
 def test_session_event_counts_distinguish_blocks_scope_and_reviews():

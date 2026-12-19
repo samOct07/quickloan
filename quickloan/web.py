@@ -105,7 +105,11 @@ def latest_session_status(
             "llamaguard": "safety filter",
             "oversized": "oversized input",
         }
-        label = reason_labels.get(reason, "safety check") if isinstance(reason, str) else "safety check"
+        label = (
+            reason_labels.get(reason, "safety check")
+            if isinstance(reason, str)
+            else "safety check"
+        )
         return f"Blocked / flagged ({label})"
     if interaction.get("compliance_status") == "blocked":
         return "Response blocked by compliance check"
@@ -113,6 +117,8 @@ def latest_session_status(
         return "Out of scope"
     if interaction.get("compliance_status") == "rewritten":
         return "Safety response adjusted"
+    if interaction.get("interrupt_payload"):
+        return "Review action recorded (demo)"
     return "Handled"
 
 
